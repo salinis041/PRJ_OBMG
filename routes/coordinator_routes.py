@@ -8,7 +8,7 @@ from service.patient_service import get_patient_list
 from service.provider_service import get_provider_list
 from service import appointment_service
 from service.care_team_service import Add_CareTeamData,get_CareTeam_MRN
-
+from service.overview_service import Add_overview,get_OverView
 from ldap3 import Server, Connection, NTLM
 
 coodinator_routes = Blueprint(
@@ -156,13 +156,15 @@ def Generate_EncounterTask(mrn,vist):
     TasklistAll = get_EnTask_MRN(vist)
     Add_CareTeamData(1, mrn, vist, 'ENTASK')
     CareTeamlistAll = get_CareTeam_MRN(vist)
+    OverViewList=get_OverView(vist)
 
     return jsonify({
         "success": True,
         "TaslList": TaslList,
         "TaskCount": TaskCount,
         "TasklistAll": TasklistAll,
-        "CareTeamlistAll": CareTeamlistAll
+        "CareTeamlistAll": CareTeamlistAll,
+        "OverViewList":OverViewList
     })
 @coodinator_routes.route("/EncounterLoad", methods=['GET'])
 def EncounterLoad():
@@ -173,6 +175,7 @@ def EncounterLoad():
     TaskCount = get_EnTaskCont_VId(VisitId)
     TasklistAll = get_EnTask_MRN(VisitId)
     CareTeamlistAll = get_CareTeam_MRN(VisitId)
+    OverViewList = get_OverView(VisitId)
     # for x in patvisit:
     #  print(x)
     return jsonify({
@@ -180,7 +183,8 @@ def EncounterLoad():
         "TaslList": TaslList,
         "TaskCount": TaskCount,
         "TasklistAll":TasklistAll,
-        "CareTeamlistAll":CareTeamlistAll
+        "CareTeamlistAll":CareTeamlistAll,
+        "OverViewList": OverViewList
     })
 @coodinator_routes.route("/EncoutTaskTID/<TId>/<string:vist>", methods=["POST"])
 def EncoutTaskTID(TId,vist):
@@ -200,25 +204,25 @@ def EncoutTaskTID(TId,vist):
 def edit_EncouterTask():
     data = request.form.to_dict()
     commentData = json.loads(request.form.get("commentData", "[]"))
-    print(commentData)
     try:
         TaslList = addedit_ETask(data,commentData)
-
+        Add_overview(data,commentData)
         TaskCount=get_EnTaskCont_VId(data.get("vist"))
         TasklistAll = get_EnTask_MRN(data.get("vist"))
-        if data.get("assign"):
+        if  int(data.get("assign"))!=0:
             Add_CareTeamData(data.get("assign"), data.get("mrn"), data.get("vist"), 'ENTASK')
         else:
             Add_CareTeamData(1, data.get("mrn"), data.get("vist"), 'ENTASK')
         CareTeamlistAll = get_CareTeam_MRN(data.get("vist"))
-
+        OverViewList = get_OverView(data.get("vist"))
 
         return jsonify({
         "success": True,
         "TaslList": TaslList,
         "TaskCount": TaskCount,
         "TasklistAll": TasklistAll,
-        "CareTeamlistAll": CareTeamlistAll
+        "CareTeamlistAll": CareTeamlistAll,
+        "OverViewList": OverViewList
     })
 
     except Exception  as e:

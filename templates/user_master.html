@@ -6,6 +6,11 @@
 <title>User Master</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/user_master.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/common-ui.css') }}">
+  <link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/style.css'
+          ) }}">
 <style>
 /* User Master page: keep controls and table consistent with the shared UI. */
 .um-page input:not([type=checkbox]):not([type=radio]):not([type=submit]):not([type=button]),

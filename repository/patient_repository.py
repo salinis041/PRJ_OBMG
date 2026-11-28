@@ -580,10 +580,11 @@ def update_ETask(data,commentData):
             insert_sql = """
                         INSERT INTO dbo.EncoutTask
                         (
-                            Acct, Mrn, [Task],Task_method, 
-                            [Task_status],Due_date, CreateBy, CreateDt
+                            Acct, Mrn, [Task], 
+                            --[Task_status],
+                            Due_date, CreateBy, CreateDt
                         )
-                        VALUES (?, ?, ?, ?, ?, GETDATE(), 1, GETDATE())
+                        VALUES (?, ?, ?,   GETDATE(), 1, GETDATE())
                     """
 
             cursor.execute(
@@ -591,8 +592,7 @@ def update_ETask(data,commentData):
                 data.get("vist"),
                 data.get("mrn"),
                 tsk,
-                "Other",
-                data.get("Tstatus")
+                #data.get("Tstatus")
             )
 
         else:
@@ -601,7 +601,7 @@ def update_ETask(data,commentData):
                         UPDATE dbo.EncoutTask
                         SET
                             -- [Task_status] = ?,
-                            Task_method = ?,
+                            --Task_method = ?,
                             ModifyBy = 1,
                             ModifyDt = GETDATE()
                         WHERE Acct = ? AND Task = ?
@@ -610,7 +610,7 @@ def update_ETask(data,commentData):
             cursor.execute(
                 update_sql,
                 #data.get("Tstatus"),
-                data.get("method"),
+                #data.get("method"),
                 data.get("vist"),
                 tsk
             )
@@ -767,7 +767,7 @@ def Schedule_ETask(data,commentData):
                    UPDATE dbo.EncoutTask
                    SET
                        --[Task_status] = ?,
-                       Task_method = ?,
+                      -- Task_method = ?,
                        ModifyBy = 1,
                        ModifyDt = GETDATE()
                    WHERE Acct = ? AND Task = ?
@@ -776,7 +776,7 @@ def Schedule_ETask(data,commentData):
             cursor.execute(
                 update_sql,
                 #data.get("Tstatus"),
-                data.get("method"),
+                #data.get("method"),
                 data.get("vist"),
                 tsk)
 

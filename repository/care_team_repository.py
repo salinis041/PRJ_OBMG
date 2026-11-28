@@ -29,7 +29,24 @@ def Add_CareTeam(uid,mrn,vist,task):
                 insert_sql,
                 uid,
                 vist,
+                mrn
+            )
+            insert_sql_care = """
+                                                  INSERT INTO dbo.OvrView
+                                                  (
+                                                      Uid,Acct, Mrn,Ov_title,Ov_commnt,CreateBy,
+                                             CreateDt
+                                                  )
+                                                  VALUES (?, ?, ?,?,? , 1, GETDATE())
+                                                            """
+
+            cursor.execute(
+                insert_sql_care,
+                uid,
+                vist,
                 mrn,
+                "Joined Care Team",
+                "joined the care team"
             )
         else:
 

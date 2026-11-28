@@ -263,8 +263,12 @@
     <div class="tab-content border border-top-0 p-4">
     <!-- Middle Content -->
     <div class="tab-pane fade show active" id="overview">
-        <h3>Welcome</h3>
-        <p>Home content goes here.</p>
+         <div class="demo-page-title">
+
+            <h5>OverView</h5>
+
+        </div>
+       <div id="OverViewData"></div>
     </div>
     <div class="tab-pane fade" id="demograh">
 
@@ -1429,7 +1433,7 @@
                            <label class="col-4 col-form-label">ASSIGNED TO </label>
                          <div class="col-8">
                           <select id="assign" name="assign" class="form-control" >
-                         <option value="">-- Select user --</option>
+                         <option value="0">-- Select user --</option>
                              {% for item in usrlist %}
                          <option value="{{ item.id }}">
                          {{ item.name }}
@@ -1479,7 +1483,7 @@
                           <select id="method" name="method" class="form-control" >
                          <option value="">-- Select Method --</option>
                               <option value="By Phone">By Phone</option>
-                            <option value="By Person">By Person</option>
+                            <option value="In Person">In Person</option>
                           <option value="Other">Other</option>
                           </select>
                           </div>
@@ -1490,9 +1494,9 @@
                          <div class="col-8">
                           <select id="disposition" name="disposition" class="form-control" required>
                          <option value="">-- Select Disposition --</option>
-                              <option value="General Medicine">Unable to Assist</option>
-                            <option value="Family Practice">Family Practice</option>
-                          <option value="Interal Medicine">Interal Medicine</option>
+<!--                              <option value="General Medicine">Unable to Assist</option>-->
+<!--                            <option value="Family Practice">Family Practice</option>-->
+<!--                          <option value="Interal Medicine">Interal Medicine</option>-->
                           </select>
                           </div>
                         </div>
@@ -1590,9 +1594,11 @@
         const CareTemlistAll = TasKList.CareTeamlistAll || [];
          const addList = TasKList.TaslList || [];
          const tasklistAll = TasKList.TasklistAll || [];
+         const OverviewList=TasKList.OverViewList || [];
          GenerateTaskDIV(addList);
          GenerateTasKTable(tasklistAll);
          GenerateCareTeamTable(CareTemlistAll);
+         GenerateOverView(OverviewList);
 <!--        if (careteamlistAll === null) {-->
 <!--                console.log("Array is null");-->
 <!--            }-->
@@ -1600,11 +1606,6 @@
         if (Number(Tcount.Tcount) > 0) {
 
             document.getElementById("encnt").textContent = Tcount.Tcount;
-
-
-
-
-
 
             setEncounterCollapse(addList.length > 0);
             initializeEncounter();
@@ -1645,8 +1646,15 @@ function GenerateTaskDIV(addList){
                             addressDiv1.style.fontSize = '15px';
                             addressDiv1.style.fontWeight = 'bold';
                         } else {
-                            if ((item.Task === 'Schedule Appointment-PCP' && item.Dispos === '' ) || (item.Task === 'Schedule Appointment-Specialist' && item.Dispos === '')
-                             || (item.Task === 'Schedule Appointment-PCP & Specialist' && item.Dispos === '' ) || (item.Task === 'Schedule Appointment-PCP & 2 Specialist' && item.Dispos === '') ){
+                            if ((item.Task === 'Schedule Appointment-PCP' && item.Dispos === '' )
+                             || (item.Task === 'Schedule Appointment-Specialist' && item.Dispos === '')
+                             || (item.Task === 'Schedule Appointment-PCP & Specialist' && item.Dispos === '' )
+                              || (item.Task === 'Schedule Appointment-PCP & 2 Specialist' && item.Dispos === '')
+                             || (item.Task==='Confirm Appointment Attendance-PCP' && item.Dispos === '')
+                              || (item.Task==='Confirm Appointment Attendance-Specialist' && item.Dispos === '')
+                             || (item.Task==='Confirm Appointment Attendance-PCP & Specialist' && item.Dispos === '')
+                              || (item.Task==='Confirm Appointment Attendance-PCP & 2 Specialist' && item.Dispos === '')
+                              ){
 
                                 const date = new Date(item.Due_date).toLocaleDateString('en-US', {
                                     month: '2-digit',
@@ -1763,6 +1771,119 @@ else
 
 }
 }
+
+function GenerateOverView(OverviewList) {
+
+    const container = document.getElementById("OverViewData");
+    container.innerHTML = "";
+
+    if (!OverviewList || OverviewList.length === 0) {
+        container.innerHTML = "<p>No records found</p>";
+        return;
+    }
+
+    // Group records by date
+    const groupedData = {};
+
+    OverviewList.forEach(item => {
+
+        const date = new Date(item.CreateDt).toLocaleDateString('en-US');
+
+        if (!groupedData[date]) {
+            groupedData[date] = [];
+        }
+
+        groupedData[date].push(item);
+    });
+
+    // Sort latest date first
+    const sortedDates = Object.keys(groupedData).sort(
+        (a, b) => new Date(b) - new Date(a)
+    );
+
+    // Display each date in separate div
+    sortedDates.forEach(date => {
+
+        const dateDiv = document.createElement("div");
+        dateDiv.className = "border rounded mb-3 p-2";
+
+        // Date title
+        const title = document.createElement("div");
+        title.className = "fw-bold border-bottom mb-2 pb-2";
+        title.textContent = date;
+
+        dateDiv.appendChild(title);
+
+        // Records under that date
+        groupedData[date].forEach(item => {
+
+            const taskDiv = document.createElement("div");
+            taskDiv.className = "d-flex align-items-center mb-2";
+
+            const tit = item.Ov_title || '';
+            if (tit === 'Task Completed') {
+
+                let disposition = '';
+
+                if (item.Ov_dispos && item.Ov_dispos.trim() !== '') {
+                    disposition = ` with "Disposition" set to "${item.Ov_dispos}"`;
+                }
+                let method = '';
+
+                if (item.Ov_method && item.Ov_method.trim() !== '') {
+                    method = ` "Method" set to "${item.Ov_method}"`;
+                }
+
+                taskDiv.innerHTML = `
+                    <div class="flex-grow-1" style="background-color: #eaeef1;padding: 10px;font-size: 14px;">
+                        <span style="margin-right:25px;">${item.Ov_title || ''}</br>${item.CreatedTime || ''}</span> <span><strong>${item.UsrName || ''}</strong>
+                        Completed a task: <span style="color: red; font-weight: bold;">${item.Ov_task || ''}</span>
+                        ${disposition} ${method}</span>
+                    </div>
+                `;
+
+            }
+            else if(tit==='Task Commented'){
+                 let parts = item.CreateDt.split("-");
+                taskDiv.innerHTML = `
+                    <div class="flex-grow-1" style="background-color: #eaeef1;padding: 10px;font-size: 14px;">
+                        <span style="margin-right:25px;">${item.Ov_title || ''}</br>${item.CreatedTime || ''}</span><span> <strong>${item.UsrName || ''}</strong>
+                        commented on: ${parts[0]}/${parts[1]}; Encouter task:<span style="color: red; font-weight: bold;">${item.Ov_task || ''}</span>:${item.Ov_commnt || ''}</span>
+
+
+                    </div>
+                `;
+
+            }
+            else if(tit==='Joined Care Team'){
+                 let parts = item.CreateDt.split("-");
+                taskDiv.innerHTML = `
+                    <div class="flex-grow-1" style="background-color: #eaeef1;padding: 10px;font-size: 14px;">
+                        <span style="margin-right:25px;">${item.Ov_title || ''}</br>${item.CreatedTime || ''}</span><span> <strong>${item.UsrName || ''}</strong>
+                          ${item.Ov_commnt || ''}</span>
+
+
+                    </div>
+                `;
+
+            }
+
+             else {
+
+                taskDiv.innerHTML = `
+                    <div class="flex-grow-1" style="background-color: #eaeef1;padding: 10px;font-size: 14px;">
+                        ${item.Ov_title || ''}</br>${item.CreatedTime || ''}
+                    </div>
+                `;
+            }
+
+            dateDiv.appendChild(taskDiv);
+        });
+
+        container.appendChild(dateDiv);
+    });
+}
+
 <!--Generate Encounter Task click on header-->
  window.GenerateEncoutTask = async function GenerateEncoutTask(mrn,vist, element){
        try {
@@ -1785,9 +1906,11 @@ else
         const addList = TasKList.TaslList || [];
         const tasklistAll = TasKList.TasklistAll || [];
         const CareTemlistAll = TasKList.CareTeamlistAll || [];
+        const OverviewList=TasKList.OverViewList || [];
         GenerateTaskDIV(addList);
         GenerateTasKTable(tasklistAll);
         GenerateCareTeamTable(CareTemlistAll);
+        GenerateOverView(OverviewList);
 <!--        setEncounterCollapse(addList.length > 0);-->
 <!--            initializeEncounter();-->
      const header = document.getElementById('Encount');
@@ -1818,10 +1941,11 @@ else
    {
     document.getElementById("lbl_task").textContent = Task;
     document.getElementById("lbl_title").textContent = "Edit Task-"+Task;
+    document.getElementById("Divmth").style.display='flex';
     Taskcode='contact';
     setStatus("Completed");
    }
-   else if(Task==='Schedule Appointment-PCP' || Task==='Scheduling Needed-Specialist' ||
+   else if(Task==='Schedule Appointment-PCP' || Task==='Schedule Appointment-Specialist' ||
     Task==='Schedule Appointment-PCP & Specialist' || Task==='Schedule Appointment-PCP & 2 Specialist')
    {
     document.getElementById("lbl_task").textContent = Task;
@@ -1837,7 +1961,6 @@ else
     Taskcode='sendsms';
 
       document.getElementById("Divmth").style.display='None';
-    setStatus("Completed");
    }
    else if(Task==='Confirm Appointment Attendance-PCP' || Task==='Confirm Appointment Attendance-Specialist'
     || Task==='Confirm Appointment Attendance-PCP & Specialist' || Task==='Confirm Appointment Attendance-PCP & 2 Specialist')
@@ -1986,15 +2109,16 @@ window.showEncoutModal = async  function showEncoutModal(Task,TId,dispst) {
           //tags.value = details.Tags ?? '';
         }
          const ddlasgn = document.getElementById("assign");
-        if(details.Assigto!=='')
+        if(details.Assigto!=='' || details.Assigto!='0')
         {
 
-           if(dispst === 'Schedule' || dispst === 'confirm'){
-             ddlasgn.value =  '';
-           }
-           else{
+<!--           if(dispst === 'Schedule' || dispst === 'confirm'){-->
+<!--             ddlasgn.value =  '&#45;&#45; Select user &#45;&#45;';-->
+<!--           }-->
+<!--           else{-->
+<!--           ddlasgn.value = details.Assigto ?? '';-->
+<!--           }-->
            ddlasgn.value = details.Assigto ?? '';
-           }
 
 
         }
@@ -2103,9 +2227,11 @@ window.showEncoutModal = async  function showEncoutModal(Task,TId,dispst) {
          const addList = TasKList.TaslList || [];
          const tasklistAll = TasKList.TasklistAll || [];
          const CareTemlistAll = TasKList.CareTeamlistAll || [];
+         const OverviewList=TasKList.OverViewList || [];
          GenerateTaskDIV(addList);
          GenerateTasKTable(tasklistAll);
          GenerateCareTeamTable(CareTemlistAll);
+         GenerateOverView(OverviewList);
 <!--         const modal = new bootstrap.Modal(-->
 <!--            document.getElementById('EncouterModal')-->
 <!--        );-->

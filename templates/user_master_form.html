@@ -35,6 +35,12 @@
 <title>{{ 'Edit User' if is_edit else 'Create User' }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/user_master.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/common-ui.css') }}">
+<link rel="stylesheet"
+          href="{{ url_for(
+              'static',
+              filename='css/style.css'
+          ) }}">
+<style>
 <style>
 /* Consistent controls for the User Master create/edit wizard */
 .um-page .um-field input:not([type="checkbox"]),
