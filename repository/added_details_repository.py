@@ -299,9 +299,34 @@ def get_added_Visitdetails(page=1, search=None,
     TRY_CONVERT(datetime2, AdmitDateTime, 121),
     'MM/dd/yyyy hh:mm:ss tt'
 ) AS AdmitDateTime,
-                 [Phys Name Attending ] as AttendingPhysician,ISNULL(Facility,'') Facility,ISNULL(PCPName,'') PCPName
+                 [Phys Name Attending ] as AttendingPhysician,ISNULL(Facility,'') Facility
+                 ,ISNULL(PCPName,'') PCPName,ISNULL(T.CompletedCount, 0) AS CompletedCount,
+    ISNULL(T.InProgressCount, 0) AS InProgressCount,
+    ISNULL(T.PendingCount, 0) AS PendingCount
                 
-            FROM Visits  
+            FROM Visits 
+             LEFT JOIN
+(
+    SELECT
+        Acct,
+
+        COUNT(CASE
+            WHEN Task_status = 'Completed' THEN 1
+        END) AS CompletedCount,
+
+        COUNT(CASE
+            WHEN Task_status = 'In Progress' THEN 1
+        END) AS InProgressCount,
+
+        COUNT(CASE
+            WHEN Task_status = 'Pending' THEN 1
+        END) AS PendingCount
+
+    FROM dbo.EncoutTask 
+
+    GROUP BY Acct
+
+) T ON Visits.AccountNumber = T.Acct
             {search_condition}
 
             ORDER BY

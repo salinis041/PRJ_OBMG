@@ -207,3 +207,35 @@ def get_available_details_count(search=None,
     finally:
 
         connection.close()
+
+
+def get_ENTask(visit):
+    connection = get_connection()
+    cursor = connection.cursor()
+    try:
+        query = f"""
+                       SELECT TId,
+                    ISNULL(Task, '') AS Task,
+                     ISNULL(Task_status, '') AS Task_status
+
+
+                       FROM EncoutTask
+
+                       WHERE Acct = ? 
+
+                       ORDER BY TId DESC
+                   """
+
+        cursor.execute(query, visit)
+
+        columns = [column[0] for column in cursor.description]
+
+        return [
+            dict(zip(columns, row))
+            for row in cursor.fetchall()
+        ]
+
+    finally:
+        connection.close()
+
+

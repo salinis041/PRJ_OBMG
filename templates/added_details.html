@@ -243,6 +243,7 @@
                     <th>ADMIT DATE</th>
 
                     <th>FACILITY</th>
+                    <th>TASK</th>
                     <th>PCP</th>
 
 
@@ -292,6 +293,28 @@
                         <td>
                             {{ detail["Facility"] }}
                         </td>
+                         <td data-id="{{ detail.AccountNumber }}"
+            onmouseenter="showPatientTooltip(event, this)"
+            onmouseleave="hidePatientTooltip()">
+                          <div style="display:flex; gap:3px; align-items:center;">
+
+                            <span title="Completed"
+                                  style="background:#83bd91;padding:3px 7px;">
+                                {{ detail.CompletedCount }}
+                            </span>
+
+                            <span title="In Progress"
+                                  style="background:#8ec9e8;padding:3px 7px;">
+                                {{ detail.InProgressCount }}
+                            </span>
+
+                            <span title="Pending"
+                                  style="background:#e9ecef;padding:3px 7px;">
+                                {{ detail.PendingCount }}
+                            </span>
+
+                        </div>
+                         </td>
                         <td>
                             {{ detail["PCPName"] }}
                         </td>
@@ -317,6 +340,13 @@
             </tbody>
 
         </table>
+        <div id="patientTooltip"
+            style="display:none; position:fixed; z-index:9999;
+            background:white; border:1px solid #ccc;
+            border-radius:6px; padding:10px;
+            box-shadow:0 3px 10px rgba(0,0,0,0.2);
+            min-width:300px;">
+       </div>
 
     </div>
      <!-- =========================================
@@ -562,8 +592,118 @@ document.addEventListener("DOMContentLoaded", function () {
 <!--    document.getElementById("to_date").value = today;-->
 
 });
+let tooltipTimer;
+
+async function showPatientTooltip(event, row) {
+
+    clearTimeout(tooltipTimer);
+
+    const id = row.dataset.id;
+    const tooltip = document.getElementById("patientTooltip");
+
+    const rect = row.getBoundingClientRect();
+
+tooltip.style.display = "block";
+tooltip.style.position = "fixed";
+
+// Left side of the cell
+tooltip.style.left = (rect.left - tooltip.offsetWidth - 10) + "px";
+
+// Align with the top of the cell
+tooltip.style.top = rect.top+ "px";
+
+// Keep tooltip within the screen
+if (rect.left - tooltip.offsetWidth - 10 < 0) {
+    tooltip.style.left = "5px";
+}
+
+    tooltip.innerHTML = "Loading...";
+
+    try {
+
+        const response = await fetch(`/get_task_list/${id}`);
+
+        if (!response.ok) {
+            throw new Error("Unable to load details");
+        }
+
+        const data = await response.json();
+
+        console.log("Task Data:", data);
+
+        // Create task container
+        const taskRowNew = document.createElement("div");
+
+        if (!Array.isArray(data) || data.length === 0) {
+            taskRowNew.textContent = "No tasks found";
+            tooltip.replaceChildren(taskRowNew);
+            return;
+        }
+
+        data.forEach(item => {
+
+            const taskRow = document.createElement("div");
+
+taskRow.style.display = "flex";
+taskRow.style.alignItems = "center";
+taskRow.style.justifyContent = "space-between";
+taskRow.style.gap = "10px";
+taskRow.style.borderBottom = "1px solid #dee2e6";
+taskRow.style.padding = "8px 5px";
+
+// Status - LEFT
+const addressDiv1 = document.createElement("div");
+
+addressDiv1.style.width = "30px";
+addressDiv1.style.textAlign = "center";
+addressDiv1.style.flexShrink = "0";
+
+if (item.Task_status === "Completed") {
+addressDiv1.textContent = "✓";
+addressDiv1.style.color = "green";
+} else if (item.Task_status === "In Progress") {
+addressDiv1.textContent = "◷";
+addressDiv1.style.color = "#0d9acb";
+} else {
+addressDiv1.textContent = "○";
+addressDiv1.style.color = "orange";
+}
+
+addressDiv1.style.fontSize = "14px";
+addressDiv1.style.fontWeight = "bold";
+
+// Task name - RIGHT
+const addressDiv = document.createElement("div");
+
+addressDiv.textContent = item.Task || "";
+addressDiv.style.flex = "1";
+addressDiv.style.textAlign = "left";
+addressDiv.style.fontWeight = "bold";
+
+taskRow.append(addressDiv1, addressDiv);
+
+taskRowNew.appendChild(taskRow);
+
+        });
+
+        // IMPORTANT: Append DOM element instead of assigning to innerHTML
+        tooltip.replaceChildren(taskRowNew);
+
+    } catch (error) {
+
+        tooltip.textContent = "Unable to load details";
+        console.error(error);
+    }
+}
+
+function hidePatientTooltip() {
+
+    tooltipTimer = setTimeout(() => {
+        document.getElementById("patientTooltip").style.display = "none";
+    }, 300);
+}
 </script>
-</script>
+
 
 </body>
 

@@ -1,5 +1,5 @@
 import math
-from repository.task_repository import(get_EnTaskList,get_available_details_count)
+from repository.task_repository import(get_EnTaskList,get_available_details_count,get_ENTask)
 PAGE_SIZE = 25
 def get_EnTask_list(page=1,
     search=None,
@@ -49,3 +49,5 @@ def get_EnTask_list(page=1,
         "search": search or "",
         "search2": search2 or ""
     }
+def get_ENTask_visit(visit):
+    return get_ENTask(visit)
