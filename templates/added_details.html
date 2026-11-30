@@ -8,14 +8,60 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Added Details</title>
+    <title>OBMG PORTAL</title>
 
     <link rel="stylesheet"
           href="{{ url_for(
               'static',
               filename='css/style.css'
           ) }}">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css"
+      rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+ <style>
+
+.filter-item {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    display: flex;
+    align-items: center;
+}
+
+.filter-item input,
+.filter-item select.form-select {
+    width: 100%;
+    height: 32px !important;
+    min-height: 32px !important;
+    border: 1px solid #ced4da;
+    border-radius: 7px;
+    font-size: 15px;
+    box-sizing: border-box;
+}
+
+.filter-buttons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 48px;
+    white-space: nowrap;
+}
+
+.filter-buttons button,
+.filter-buttons a {
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 20px;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+
+</style>
 </head>
 
 <body>
@@ -23,17 +69,26 @@
 
 <header class="top-header">
     <nav class="main-nav">
-        <a href="{{ url_for(
-        'available_details_routes.available_details'
-    ) }}">Home</a>
+
         <a href="{{ url_for(
         'added_details_routes.added_details'
-    ) }}" class="selected">Added Details</a>
-        <a href="#">Tasks</a>
+    ) }}" class="selected">Patients</a>
+        <a href="{{ url_for(
+        'available_details_routes.available_details'
+    ) }}">Available Patients</a>
+        <a href="{{ url_for(
+        'task_routes.tasks_home'
+    ) }}">Tasks</a>
         <a href="#">Messages</a>
         <a href="#">Cases</a>
         <a href="#">Work Queues</a>
         <a href="#">Reports</a>
+         <a href="{{ url_for(
+        'provider_routes.prov_details'
+    ) }}">Provider</a>
+     <a href="{{ url_for(
+        'user_master_routes.index'
+    ) }}">User</a>
     </nav>
 
     <div class="header-right">
@@ -98,18 +153,43 @@
          SEARCH
     ========================================== -->
 
-    <div class="details-search-panel" style="display: flex; justify-content: space-between; align-items: end; gap: 20px; width: 100%;">
+    <div class="details-search-panel" style="display: flex; justify-content: space-between;  gap: 20px; width: 100%; min-height: 100px !important;height:auto !important;">
         <!-- LEFT SEARCH -->
-        <form method="GET" action="{{ url_for('added_details_routes.added_details') }}" id="searchForm" style="display: flex; align-items: end; gap: 10px; width: 50%;">
-            <div class="search-field" style="flex: 1;">
-                <label for="searchInput">Search</label>
-                <input type="text" id="searchInput" name="search" value="{{ search }}" class="form-control" placeholder="Account, MRN or patient name..." autocomplete="off">
-            </div>
-            {% if search %}
-            <a href="{{ url_for('added_details_routes.added_details') }}" class="clear-button">
-                Clear </a> {% endif %}
+        <form method="GET" action="{{ url_for('added_details_routes.added_details') }}" id="searchForm" style="display: flex; align-items: end; gap: 10px; width: 60%;">
+             <!-- From Date -->
+        <div class="filter-item">
+            <input type="date" name="from_date" id="from_date"
+                   value="{{ request.args.get('from_date', '') }}"
+                   class="form-control">
+        </div>
+
+        <!-- To Date -->
+        <div class="filter-item">
+            <input type="date" name="to_date" id="to_date"
+                   value="{{ request.args.get('to_date', '') }}"
+                   class="form-control">
+        </div>
+
+        <!-- Facility -->
+        <div class="filter-item">
+            <select id="facility" name="facility"
+                    class="form-select form-control" multiple>
+                <option value="Jackson Street Hospital Campus">Jackson Street Hospital Campus</option>
+                <option value="Williams Way Hospital Campus">Williams Way Hospital Campus</option>
+                <option value="Wharton Hospital Campus">Wharton Hospital Campus</option>
+            </select>
+        </div><button type="submit" class="search-button"> Search </button><a href="{{ url_for('added_details_routes.added_details') }}" class="clear-button"> Clear
+        </a>
+
+<!--            <div class="search-field" style="flex: 1;">-->
+<!--                <label for="searchInput">Search</label>-->
+<!--                <input type="text" id="searchInput" name="search" value="{{ search }}" class="form-control" placeholder="Account, MRN or patient name..." autocomplete="off">-->
+<!--            </div>-->
+<!--            {% if search %}-->
+<!--            <a href="{{ url_for('added_details_routes.added_details') }}" class="clear-button">-->
+<!--                Clear </a> {% endif %}-->
         </form> <!-- RIGHT SEARCH -->
-        <form method="GET" action="{{ url_for('added_details_routes.added_details') }}" id="searchForm2" style="display: flex; align-items: end; gap: 10px; width: 50%;">
+        <form method="GET" action="{{ url_for('added_details_routes.added_details') }}" id="searchForm2" style="display: flex; align-items: end; gap: 10px; width: 40%;">
             <div class="search-field" style="flex: 1;">
                 <label for="searchInput2">Search Account</label>
                 <input type="text" id="searchInput2" name="search2" value="{{ search2 }}" class="form-control" placeholder="Account#" autocomplete="off">
@@ -162,7 +242,9 @@
 
                     <th>ADMIT DATE</th>
 
-                    <th>PATIENT TYPE</th>
+                    <th>FACILITY</th>
+                    <th>TASK</th>
+                    <th>PCP</th>
 
 
 
@@ -175,14 +257,15 @@
 
                 {% for detail in details %}
 
-                    <tr onclick="openPatient({{ detail.AccountNumber }})"
-            style="cursor: pointer;">
-
+<!--                    <tr onclick="openPatient({{ detail.AccountNumber }})"-->
+<!--            style="cursor: pointer;">-->
+                        <tr>
                         <td>
                             {{ detail["AccountNumber"] }}
                         </td>
 
-                        <td>
+                        <td onclick="openPatient({{ detail.AccountNumber }})"
+            style="" class="patient-name">
 
                             {{ detail["Patname"] }}
 
@@ -208,7 +291,32 @@
                         </td>
 
                         <td>
-                            {{ detail["PatientType"] }}
+                            {{ detail["Facility"] }}
+                        </td>
+                         <td data-id="{{ detail.AccountNumber }}"
+            onmouseenter="showPatientTooltip(event, this)"
+            onmouseleave="hidePatientTooltip()">
+                          <div style="display:flex; gap:3px; align-items:center;">
+
+                            <span title="Completed"
+                                  style="background:#83bd91;padding:3px 7px;">
+                                {{ detail.CompletedCount }}
+                            </span>
+
+                            <span title="In Progress"
+                                  style="background:#8ec9e8;padding:3px 7px;">
+                                {{ detail.InProgressCount }}
+                            </span>
+
+                            <span title="Pending"
+                                  style="background:#e9ecef;padding:3px 7px;">
+                                {{ detail.PendingCount }}
+                            </span>
+
+                        </div>
+                         </td>
+                        <td>
+                            {{ detail["PCPName"] }}
                         </td>
 
 
@@ -232,6 +340,13 @@
             </tbody>
 
         </table>
+        <div id="patientTooltip"
+            style="display:none; position:fixed; z-index:9999;
+            background:white; border:1px solid #ccc;
+            border-radius:6px; padding:10px;
+            box-shadow:0 3px 10px rgba(0,0,0,0.2);
+            min-width:300px;">
+       </div>
 
     </div>
      <!-- =========================================
@@ -457,9 +572,138 @@ if (addForm) {
 
 <script>
     function openPatient(visit_id) {
-        window.location.href = `/Demographics/${visit_id}`;
+           window.location.href = `/CoordinatorMain/${visit_id}`;
+<!--          window.location.href = `/Demographics/${visit_id}`;-->
+
     }
+$(document).ready(function () {
+    $('#facility').select2({
+        placeholder: "Search and select facilities",
+        allowClear: true,
+        width: '100%'
+    });
+
+});
+document.addEventListener("DOMContentLoaded", function () {
+
+      const today = new Date().toISOString().split('T')[0];
+
+<!--    document.getElementById("from_date").value = today;-->
+<!--    document.getElementById("to_date").value = today;-->
+
+});
+let tooltipTimer;
+
+async function showPatientTooltip(event, row) {
+
+    clearTimeout(tooltipTimer);
+
+    const id = row.dataset.id;
+    const tooltip = document.getElementById("patientTooltip");
+
+    const rect = row.getBoundingClientRect();
+
+tooltip.style.display = "block";
+tooltip.style.position = "fixed";
+
+// Left side of the cell
+tooltip.style.left = (rect.left - tooltip.offsetWidth - 10) + "px";
+
+// Align with the top of the cell
+tooltip.style.top = (rect.top - tooltip.offsetHeight - 10) + "px";
+
+// Keep tooltip within the screen
+if (rect.left - tooltip.offsetWidth - 10 < 0) {
+    tooltip.style.left = "5px";
+}
+
+    tooltip.innerHTML = "Loading...";
+
+    try {
+
+        const response = await fetch(`/get_task_list/${id}`);
+
+        if (!response.ok) {
+            throw new Error("Unable to load details");
+        }
+
+        const data = await response.json();
+
+        console.log("Task Data:", data);
+
+        // Create task container
+        const taskRowNew = document.createElement("div");
+
+        if (!Array.isArray(data) || data.length === 0) {
+            taskRowNew.textContent = "No tasks found";
+            tooltip.replaceChildren(taskRowNew);
+            return;
+        }
+
+        data.forEach(item => {
+
+            const taskRow = document.createElement("div");
+
+taskRow.style.display = "flex";
+taskRow.style.alignItems = "center";
+taskRow.style.justifyContent = "space-between";
+taskRow.style.gap = "10px";
+taskRow.style.borderBottom = "1px solid #dee2e6";
+taskRow.style.padding = "8px 5px";
+
+// Status - LEFT
+const addressDiv1 = document.createElement("div");
+
+addressDiv1.style.width = "30px";
+addressDiv1.style.textAlign = "center";
+addressDiv1.style.flexShrink = "0";
+
+if (item.Task_status === "Completed") {
+addressDiv1.textContent = "✓";
+addressDiv1.style.color = "green";
+} else if (item.Task_status === "In Progress") {
+addressDiv1.textContent = "◷";
+addressDiv1.style.color = "#0d9acb";
+} else {
+addressDiv1.textContent = "○";
+addressDiv1.style.color = "orange";
+}
+
+addressDiv1.style.fontSize = "14px";
+addressDiv1.style.fontWeight = "bold";
+
+// Task name - RIGHT
+const addressDiv = document.createElement("div");
+
+addressDiv.textContent = item.Task || "";
+addressDiv.style.flex = "1";
+addressDiv.style.textAlign = "left";
+addressDiv.style.fontWeight = "bold";
+
+taskRow.append(addressDiv1, addressDiv);
+
+taskRowNew.appendChild(taskRow);
+
+        });
+
+        // IMPORTANT: Append DOM element instead of assigning to innerHTML
+        tooltip.replaceChildren(taskRowNew);
+
+    } catch (error) {
+
+        tooltip.textContent = "Unable to load details";
+        console.error(error);
+    }
+}
+
+function hidePatientTooltip() {
+
+    tooltipTimer = setTimeout(() => {
+        document.getElementById("patientTooltip").style.display = "none";
+    }, 300);
+}
 </script>
+
 
 </body>
 
