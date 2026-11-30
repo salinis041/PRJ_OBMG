@@ -581,10 +581,10 @@ def update_ETask(data,commentData):
                         INSERT INTO dbo.EncoutTask
                         (
                             Acct, Mrn, [Task], 
-                            --[Task_status],
+                            [Task_status],
                             Due_date, CreateBy, CreateDt
                         )
-                        VALUES (?, ?, ?,   GETDATE(), 1, GETDATE())
+                        VALUES (?, ?, ?,'Pending',   GETDATE(), 1, GETDATE())
                     """
 
             cursor.execute(

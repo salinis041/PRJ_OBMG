@@ -610,7 +610,7 @@ tooltip.style.position = "fixed";
 tooltip.style.left = (rect.left - tooltip.offsetWidth - 10) + "px";
 
 // Align with the top of the cell
-tooltip.style.top = rect.top+ "px";
+tooltip.style.top = (rect.top - tooltip.offsetHeight - 10) + "px";
 
 // Keep tooltip within the screen
 if (rect.left - tooltip.offsetWidth - 10 < 0) {
