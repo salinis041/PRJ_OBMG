@@ -9,6 +9,7 @@
     >
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
     <style>
       .modal-div{
       border: 1px solid #c8c8cc;
@@ -1072,12 +1073,11 @@
     <div class="tab-pane fade" id="appoint">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h5 class="mb-0">Appointments</h5>
-            {% if not appointment_form_open %}
             <a class="btn btn-primary btn-sm"
                href="{{ url_for('coodinator_routes.Coordinatormain', visit_id=pv.VisitID if pv.VisitID is defined else pv.AccountNumber, add_appointment=1) }}#appoint">＋ Add</a>
-            {% endif %}
         </div>
-
+        <input type="hidden" name="pad_id" id="appointment_pad_id"
+       value="{{ appointment.PAdId or '' if appointment else '' }}">
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% for category, message in messages %}
             <div class="alert {{ 'alert-success' if category == 'success' else 'alert-danger' }}">{{ message }}</div>
@@ -1210,17 +1210,35 @@
                       <div><label class="me-3"><input type="radio" name="record_type" value="N" {% if not appointment or appointment.ReType == 'N' %}checked{% endif %}> New</label>
                       <label><input type="radio" name="record_type" value="L" {% if appointment and appointment.ReType == 'L' %}checked{% endif %}> Logged</label></div>
                       <label class="form-label mt-2">Provider *</label>
-                      <select class="form-select" name="provider_id" required>
-                        <option value="">Select Provider</option>
+                      <select class="form-select" id="appointmentProvider" name="provider_id" required
+                              data-address-url-template="{{ url_for('coodinator_routes.coordinator_provider_addresses', provider_uid=0) }}">
+                        <option value="">Search and select provider</option>
                         {% for provider in appointment_providers %}
-                        <option value="{{ provider.Uid }}" {% if appointment and appointment.PrId == provider.Uid %}selected{% endif %}>{{ ((provider.Fname or '') ~ ' ' ~ (provider.Lname or '')).strip() or provider.Uname }}{% if provider.Uname %} — {{ provider.Uname }}{% endif %}</option>
+                        {% set provider_name = ((provider.Fname or '') ~ ' ' ~ (provider.Lname or '')).strip() or provider.Uname %}
+                        <option value="{{ provider.Uid }}"
+                                data-specialty="{{ provider.Spety or '' }}"
+                                data-username="{{ provider.Uname or '' }}"
+                                {% if appointment and appointment.PrId == provider.Uid %}selected{% endif %}>
+                          {{ provider_name }}
+                        </option>
                         {% endfor %}
                       </select>
-                      <label class="form-label mt-2">Address</label>
-                      <textarea class="form-control" name="address" rows="2">{{ appointment.App_add or '' if appointment else '' }}</textarea>
+                        <label class="form-label mt-2" for="appointmentSpeciality">Speciality</label>
+                        <input class="form-control" type="text" name="speciality" id="appointmentSpeciality"
+                               value="{{ appointment.Speciality or '' if appointment else '' }}" readonly>
+                      <label class="form-label mt-2">Practice Address *</label>
+                      <div id="appointmentAddressList" class="border rounded p-2 mb-2"
+                           style="max-height:190px; overflow-y:auto;"
+                           data-selected-pad-id="{{ appointment.PAdId if appointment and appointment.PAdId else '' }}">
+                        <small class="text-muted">Select a provider to load practice addresses.</small>
+                      </div>
+                      <input type="hidden" name="pad_id" id="appointmentPadId"
+                             value="{{ appointment.PAdId if appointment and appointment.PAdId else '' }}">
+                      <label class="form-label">Selected Address</label>
+                      <textarea class="form-control" id="appointmentAddress" name="address" rows="2" readonly>{{ appointment.App_add or '' if appointment else '' }}</textarea>
                       <div class="row mt-1">
                         <div class="col"><label class="form-label">Date *</label><input class="form-control" type="date" name="app_date" required value="{{ appointment.App_date.strftime('%Y-%m-%d') if appointment and appointment.App_date else '' }}"></div>
-                        <div class="col"><label class="form-label">Time</label><input class="form-control" name="app_time" maxlength="20" placeholder="11:30 AM" value="{{ appointment.App_time or '' if appointment else '' }}"></div>
+                        <div class="col"><label class="form-label">Time (AM/PM)</label><input class="form-control" type="text" name="app_time" placeholder="04:30 PM" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM|am|pm)" title="Enter time like 04:30 PM" value="{{ appointment.App_time.strftime('%I:%M %p') if appointment and appointment.App_time else '' }}"></div>
                       </div>
                       <label class="form-label mt-2">Status *</label>
                       <select class="form-select" name="app_status" required>
@@ -1235,7 +1253,12 @@
                       <label class="form-label fw-semibold">Why was this provider selected? *</label>
                       {% set appointment_reasons = [('established','This is the patient’s Established Physician/Office','Est_phOffice'),('discharge','This specific provider/office is written in the Discharge Instructions','Pron_inDisch'),('in_network','This provider/office is the first available in-network','Prov_inNet'),('restricted_insurance','This provider accepts the patient’s Restricted Insurance','Prov_RestIns'),('chosen_patient','This provider was Chosen by the Patient','Prov_chpat'),('assigned_insurance','This provider is Assigned by Insurance','Prov_AssIns'),('availability','This provider/office Has Availability','Prov_Aval'),('far_hospital','Patient wanted a provider Far From Hospital','Prov_FarHosp'),('chosen_pcp','This provider was Chosen by the Patient’s PCP','Prov_ChPcp')] %}
                       {% for key, label, column in appointment_reasons %}
-                      <label class="appointment-reason border rounded mb-2 bg-white"><input class="form-check-input" type="checkbox" name="{{ key }}" {% if appointment and appointment[column] == 'Y' %}checked{% elif not appointment and key == 'established' %}checked{% endif %}>{{ label }}</label>
+                      <label class="appointment-reason border rounded mb-2 bg-white">
+                        <input class="form-check-input" type="radio" name="provider_selection_reason" value="{{ key }}"
+                          {% if appointment and appointment[column] == 'Y' %}checked{% endif %}>
+                        {{ label }}
+                      </label>
+                      <input type="hidden" name="{{ key }}" value="">
                       {% endfor %}
                       <label class="form-label mt-2">Reason Provider Selected Notes *</label>
                       <textarea class="form-control" name="selection_notes" rows="5" required>{{ appointment.Pro_Slreasn or '' if appointment else '' }}</textarea>
@@ -1257,12 +1280,12 @@
             <tbody>
             {% for a in appointments %}
             <tr>
-                <td>{{ a.App_date.strftime('%m/%d/%Y') if a.App_date else '' }} {{ a.App_time or '' }}</td>
+                <td>{{ a.App_date.strftime('%m/%d/%Y') if a.App_date else '' }} {{ a.App_time.strftime('%I:%M %p') if a.App_time else '' }}</td>
                 <td>{{ a.ProviderName or a.ProviderUsername or ('Provider #' ~ a.PrId if a.PrId else '') }}</td>
+                <td>{{ a.Speciality or '' }}</td>
                 <td>—</td>
-                <td>{{ 'New' if a.ReType == 'N' else 'Logged' if a.ReType == 'L' else '' }}</td>
                 <td>{{ a.Hphone or a.Mphone or '' }}</td>
-                <td>—</td>
+                <td>{{ 'New' if a.ReType == 'N' else 'Logged' if a.ReType == 'L' else '' }}</td>
                 <td>{{ a.App_status or '' }}</td>
                 <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('coodinator_routes.Coordinatormain', visit_id=pv.VisitID if pv.VisitID is defined else pv.AccountNumber, edit_appointment=a.AId) }}#appoint">Edit</a></td>
             </tr>
@@ -2151,6 +2174,7 @@ window.showEncoutModal = async  function showEncoutModal(Task,TId,dispst) {
           }
 
         }
+        document.getElementById('appointment_pad_id').value = selectedAddress.PAdId;
         if (details.Task_status === 'Pending') {
             document.getElementById("Pending").checked = true;
             document.getElementById('Tstatus').value = details.Task_status;
@@ -2301,12 +2325,203 @@ function saveComment(){
 </script>
 <!-- jQuery -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<style>
+  .select2-container--default .select2-selection--single { min-height: 42px; border: 1px solid #ced4da; border-radius: .375rem; }
+  .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 20px; padding: 3px 32px 3px 10px; }
+  .select2-container--default .select2-selection--single .select2-selection__arrow { height: 40px; }
+  .provider-option-name { display:block; font-weight:600; color:#263238; }
+  .provider-option-meta { display:block; color:#6c757d; font-size:12px; font-style:italic; margin-top:2px; }
+  .select2-results__option { padding:8px 10px; }
+</style>
+<script>
+$(function () {
+    const $provider = $('#appointmentProvider');
+    if (!$provider.length || !$.fn.select2) return;
+    function providerMarkup(option) {
+        if (!option.id) return option.text;
+        const $option = $(option.element);
+        const name = $('<span>').text(option.text).html();
+        const specialty = $('<span>').text($option.data('specialty') || 'Specialty not available').html();
+        const username = $('<span>').text($option.data('username') || '').html();
+        const meta = [specialty, username].filter(Boolean).join(' · ');
+        return $('<span><span class="provider-option-name">' + name +
+                 '</span><span class="provider-option-meta">' + meta + '</span></span>');
+    }
+    $provider.select2({
+        width: '100%',
+        placeholder: 'Search provider by name or speciality',
+        allowClear: true,
+        dropdownParent: $('#appointmentModal'),
+        templateResult: providerMarkup,
+        templateSelection: providerMarkup,
+        escapeMarkup: function (markup) { return markup; }
+    });
+});
+</script>
 <!-- Bootstrap JavaScript -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
 </script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const providerSelect = document.getElementById('appointmentProvider');
+    const addressList = document.getElementById('appointmentAddressList');
+    const padInput = document.getElementById('appointmentPadId');
+    const addressText = document.getElementById('appointmentAddress');
+    if (!providerSelect || !addressList || !padInput || !addressText) return;
+    const specialityInput = document.getElementById('appointmentSpeciality');
+
+    function updateProviderSpeciality() {
+        const selectedOption = providerSelect.options[providerSelect.selectedIndex];
+        if (specialityInput) {
+            specialityInput.value = selectedOption ? (selectedOption.dataset.specialty || '') : '';
+            console.log(specialityInput.value);
+        }
+    }
+    updateProviderSpeciality();
+
+    // Preserve the saved address only for the provider initially loaded in edit mode.
+    const initialProviderId = providerSelect.value;
+    const savedPadId = addressList.dataset.selectedPadId || padInput.value || '';
+    let requestSequence = 0;
+
+    function formatAddress(item) {
+        const parts = [
+            item.pr_Loc,
+            item.pr_Addres,
+            item.pr_city,
+            item.pr_state,
+            item.pr_zip,
+            item.pr_phone ? 'Phone: ' + item.pr_phone : '',
+            item.pr_fax ? 'Fax: ' + item.pr_fax : ''
+        ].filter(value => value && String(value).trim());
+        return parts.slice(0, 5).join(', ') +
+            (parts.length > 5 ? '\n' + parts.slice(5).join(' | ') : '');
+    }
+
+    function selectAddress(item, radio) {
+        padInput.value = item.PAdId;
+        addressText.value = formatAddress(item);
+        addressList.querySelectorAll('.provider-address-option').forEach(el => {
+            el.classList.toggle('border-primary', el.contains(radio));
+            el.classList.toggle('bg-light', el.contains(radio));
+        });
+    }
+
+    async function loadAddresses(allowRestoreSavedAddress) {
+        console.log("LOAD ADDRESSES CALLED");
+        console.log("Provider UID:", providerSelect.value);
+        const providerId = providerSelect.value;
+        const thisRequest = ++requestSequence;
+        padInput.value = '';
+        addressText.value = '';
+        addressList.innerHTML = '';
+        if (!providerId) {
+            addressList.textContent = 'Select a provider to load practice addresses.';
+            return;
+        }
+
+        addressList.textContent = 'Loading practice addresses...';
+        try {
+            // Replace the provider ID placeholder in the Flask URL generated by url_for().
+            const templateUrl = providerSelect.dataset.addressUrlTemplate;
+const url = templateUrl.replace(
+    /0(?=\/addresses)/,
+    encodeURIComponent(providerId)
+);
+            const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            if (!response.ok) throw new Error('Address request failed');
+            const addresses = await response.json();
+            // Ignore an older response if the user has already selected another provider.
+            if (thisRequest !== requestSequence || providerSelect.value !== providerId) return;
+            addressList.innerHTML = '';
+            if (!addresses.length) {
+                addressList.textContent = 'No active practice addresses found for this provider.';
+                return;
+            }
+
+            addresses.forEach(item => {
+                const label = document.createElement('label');
+                label.className = 'provider-address-option d-block border rounded p-2 mb-2';
+                label.style.cursor = 'pointer';
+                const radio = document.createElement('input');
+                radio.type = 'radio';
+                radio.name = 'practice_address_choice';
+                radio.className = 'form-check-input me-2';
+                radio.value = item.PAdId;
+                const title = document.createElement('strong');
+                title.textContent = item.pr_Loc || 'Practice address';
+                const details = document.createElement('div');
+                details.className = 'small text-muted ms-4';
+                details.textContent = formatAddress(item);
+                const contact = [item.pr_phone ? 'Phone: ' + item.pr_phone : '',
+                                 item.pr_fax ? 'Fax: ' + item.pr_fax : ''].filter(Boolean).join(' | ');
+                label.append(radio, title, details);
+                if (contact) {
+                    const contactLine = document.createElement('div');
+                    contactLine.className = 'small text-muted ms-4';
+                    contactLine.textContent = contact;
+                    label.appendChild(contactLine);
+                }
+                radio.addEventListener('change', () => selectAddress(item, radio));
+                label.appendChild(document.createElement('span'));
+                addressList.appendChild(label);
+                if (allowRestoreSavedAddress &&
+                    String(item.PAdId) === String(savedPadId)) {
+                    radio.checked = true;
+                    selectAddress(item, radio);
+                }
+            });
+            if (!padInput.value && addresses.length === 1) {
+                const radio = addressList.querySelector('input[type="radio"]');
+                if (radio) {
+                    radio.checked = true;
+                    radio.dispatchEvent(new Event('change'));
+                }
+            }
+        } catch (error) {
+            console.error(error);
+            addressList.textContent = 'Unable to load practice addresses. Please try again.';
+        }
+    }
+
+    providerSelect.addEventListener('change', function () {
+    updateProviderSpeciality();
+    console.log("PROVIDER CHANGE EVENT FIRED");
+    console.log("Selected provider UID:", providerSelect.value);
+
+    padInput.value = '';
+    addressText.value = '';
+    addressList.dataset.selectedPadId = '';
+
+    loadAddresses(false);
+});
+
+// Also listen for Select2 changes.
+if (window.jQuery) {
+    $('#appointmentProvider').on('select2:select', function () {
+        console.log("SELECT2 PROVIDER SELECTED:", this.value);
+        loadAddresses(false);
+    });
+}
+    if (providerSelect.value) {
+        loadAddresses(providerSelect.value === initialProviderId && !!savedPadId);
+    }
+});
+</script>
+
 {% if appointment_form_open %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    console.log("APPOINTMENT ADDRESS SCRIPT STARTED");
+
+    const providerSelect = document.getElementById('appointmentProvider');
+
+    console.log("Provider dropdown found:", !!providerSelect);
+
+    if (providerSelect) {
+        console.log("Initial provider UID:", providerSelect.value);
+    }
     const modalElement = document.getElementById('appointmentModal');
     // Activate the Appointments tab first; then display the dialog.
     const tabButton = document.querySelector('[data-bs-target="#appoint"]');
@@ -2342,3 +2557,21 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 </body>
 </html>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const appointmentForm = document.querySelector('#appointmentModal form');
+    if (!appointmentForm) return;
+
+    appointmentForm.addEventListener('submit', function () {
+        const selectedReason = appointmentForm.querySelector('input[name="provider_selection_reason"]:checked');
+        const reasonKeys = ['established', 'discharge', 'in_network', 'restricted_insurance',
+                            'chosen_patient', 'assigned_insurance', 'availability',
+                            'far_hospital', 'chosen_pcp'];
+        reasonKeys.forEach(function (key) {
+            const hiddenField = appointmentForm.querySelector('input[type="hidden"][name="' + key + '"]');
+            if (hiddenField) hiddenField.value = selectedReason && selectedReason.value === key ? 'Y' : '';
+        });
+    });
+});
+</script>
+

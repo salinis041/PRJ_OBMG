@@ -265,6 +265,22 @@ def Coordinatormain(visit_id):
 
 
 
+@coodinator_routes.route("/CoordinatorMain/provider/<int:provider_uid>/addresses", methods=["GET"])
+def coordinator_provider_addresses(provider_uid):
+    print("========== PROVIDER ADDRESS API HIT ==========")
+    print("Provider Uid received:", provider_uid, flush=True)
+    try:
+        addresses = appointment_service.get_provider_addresses(provider_uid)
+        print("DEBUG: Provider Uid received:", provider_uid)
+        return jsonify(addresses)
+    except Exception as e:
+        print("PROVIDER ADDRESS ERROR:", repr(e), flush=True)
+        current_app.logger.exception(
+            "Could not load provider practice addresses"
+        )
+        return jsonify({"error": str(e)}), 500
+
+
 @coodinator_routes.route("/CoordinatorMain/<visit_id>/appointment", methods=["POST"])
 def save_coordinator_appointment(visit_id):
     aid = request.form.get("aid", type=int)

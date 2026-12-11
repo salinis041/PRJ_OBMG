@@ -2,8 +2,8 @@ from database.connection import get_connection
 from flask import (request)
 from datetime import datetime
 
-def add_detail(detail):
 
+def add_detail(detail):
     connection = get_connection()
 
     try:
@@ -124,7 +124,6 @@ def add_detail(detail):
 
 
 def get_added_details():
-
     connection = get_connection()
 
     try:
@@ -179,8 +178,8 @@ def get_added_details():
 
         connection.close()
 
-def insert_added_detail(visit_id):
 
+def insert_added_detail(visit_id):
     connection = get_connection()
 
     try:
@@ -211,10 +210,13 @@ def insert_added_detail(visit_id):
 
     finally:
         connection.close()
-PAGE_SIZE = 50
-def get_added_Visitdetails(page=1, search=None,
-        search2=None):
 
+
+PAGE_SIZE = 50
+
+
+def get_added_Visitdetails(page=1, search=None,
+                           search2=None):
     offset = (page - 1) * PAGE_SIZE
     connection = get_connection()
 
@@ -288,7 +290,7 @@ def get_added_Visitdetails(page=1, search=None,
 
         query = f"""
             SELECT
-                
+
                 AccountNumber,
                 MedicalRecordNumber,
                 LastName + ' ' + FirstName AS Patname,
@@ -300,10 +302,13 @@ def get_added_Visitdetails(page=1, search=None,
     'MM/dd/yyyy hh:mm:ss tt'
 ) AS AdmitDateTime,
                  [Phys Name Attending ] as AttendingPhysician,ISNULL(Facility,'') Facility
-                 ,ISNULL(PCPName,'') PCPName,ISNULL(T.CompletedCount, 0) AS CompletedCount,
+                 ,ISNULL(PCPName,'') PCPName,
+                 ISNULL(ChiefComplaint, '') AS AdmitReason,
+                 ISNULL(DischargeDisposition, '') AS DischargeDisposition,
+                 ISNULL(T.CompletedCount, 0) AS CompletedCount,
     ISNULL(T.InProgressCount, 0) AS InProgressCount,
     ISNULL(T.PendingCount, 0) AS PendingCount
-                
+
             FROM Visits 
              LEFT JOIN
 (
@@ -335,7 +340,7 @@ def get_added_Visitdetails(page=1, search=None,
 
             OFFSET ? ROWS
             FETCH NEXT ? ROWS ONLY
-            
+
         """
         parameters.extend([
             offset,
@@ -343,7 +348,7 @@ def get_added_Visitdetails(page=1, search=None,
         ])
 
         cursor.execute(query,
-            parameters)
+                       parameters)
 
         columns = [
             column[0]
@@ -359,9 +364,9 @@ def get_added_Visitdetails(page=1, search=None,
 
         connection.close()
 
-def get_available_details_count(search=None,
-        search2=None):
 
+def get_available_details_count(search=None,
+                                search2=None):
     connection = get_connection()
 
     try:
