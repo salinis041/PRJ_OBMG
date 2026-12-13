@@ -8,7 +8,7 @@ def list_users():
         cursor = connection.cursor()
         cursor.execute("""
             SELECT Uid, Uname, Fname, Lname, Utype, IsActive
-            FROM dbo.Umaster ORDER BY Uname
+            FROM dbo.Umaster where Utype!='Provider' ORDER BY Uname
         """)
         columns = [column[0] for column in cursor.description]
         return [dict(zip(columns, row)) for row in cursor.fetchall()]

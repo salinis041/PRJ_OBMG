@@ -46,97 +46,97 @@ def get_available_details(
             select
 *
 from(SELECT
-
+ 
             pv.vst_int_id AS [Visit ID],
-
+ 
             pv.vst_ext_id AS [Account Number],
-
+ 
             pv.med_rec_no AS [Med Rec Nbr],
-
+ 
             ISNULL(
                 dbo.fn_get_attend_dr_name(
                     pv.vst_int_id
                 ),
                 ''
             ) AS [Phys Name Attending],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
                         lic.car_gvr_lic_no
-
+ 
                     FROM TPM315_VISIT_CARE_GIVER vcg
-
+ 
                     INNER JOIN TPM114_CAR_GVR_FUNC func
                         ON func.func_aso_int_id =
                            vcg.func_aso_int_id
-
+ 
                     INNER JOIN TSM180_MST_COD_DTL role
                         ON role.cod_dtl_int_id =
                            func.func_int_id
-
+ 
                     INNER JOIN TPM100_CARE_GIVER cg
                         ON cg.car_gvr_int_id =
                            func.car_gvr_int_id
-
+ 
                     LEFT JOIN TPM115_CAR_GVR_LIC lic
                         ON lic.car_gvr_int_id =
                            cg.car_gvr_int_id
-
+ 
                     LEFT JOIN TSM180_MST_COD_DTL lcd
                         ON lcd.cod_dtl_int_id =
                            lic.car_gvr_lic_id
-
+ 
                     WHERE vcg.vst_int_id =
                           pv.vst_int_id
-
+ 
                       AND role.cod_dtl_ext_id =
                           'ATTND'
-
+ 
                       AND vcg.row_sta_cd =
                           'A'
-
+ 
                       AND lcd.cod_dtl_ext_id =
                           'NPI'
                 ),
                 ''
             ) AS [Phys NPI],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
                         cg.car_gvr_ext_id
-
+ 
                     FROM TPM315_VISIT_CARE_GIVER vcg
-
+ 
                     INNER JOIN TPM114_CAR_GVR_FUNC func
                         ON func.func_aso_int_id =
                            vcg.func_aso_int_id
-
+ 
                     INNER JOIN TSM180_MST_COD_DTL role
                         ON role.cod_dtl_int_id =
                            func.func_int_id
-
+ 
                     INNER JOIN TPM100_CARE_GIVER cg
                         ON cg.car_gvr_int_id =
                            func.car_gvr_int_id
-
+ 
                     WHERE vcg.vst_int_id =
                           pv.vst_int_id
-
+ 
                       AND role.cod_dtl_ext_id =
                           'ATTND'
-
+ 
                       AND vcg.row_sta_cd =
                           'A'
                 ),
                 ''
             ) AS [Phys ID],
-
+ 
     TRY_CONVERT(datetime2(7), pv.adm_ts, 121) AS [Admit Date],
-
+ 
             pv.dschrg_ts AS [Discharge Date],
-
+ 
             dbo.fn_get_cod_dtl_ext_id(
                 pv.pat_ty
             ) AS [Patient Type],
@@ -149,7 +149,7 @@ CASE
         THEN 'Wharton Hospital Campus'
     ELSE ''
 END AS [Facility],
-
+ 
 (
     SELECT TOP 1
         dbo.fn_format_full_name(
@@ -170,116 +170,117 @@ END AS [Facility],
         ON hdr.psn_int_id = cg.psn_int_id
     WHERE vcg.vst_int_id = pv.vst_int_id
       AND vcg.row_sta_cd = 'A'
+      AND dtl.cod_dtl_ext_id ='PCP'
     ORDER BY vcg.aso_eff_ts DESC
 ) AS [PCPName],
-
+ 
 LEFT(dbo.fn_get_cod_dtl_ext_id(pv.pat_ty), 2) AS [Fcode],
-
+ 
 ISNULL(pv.adm_diag_note, '') AS [AdmitReason],
-
+ 
 ISNULL(disp.cod_dtl_ds, '') AS [DischargeDisposition],
-
+ 
             dbo.fn_get_cod_dtl_ext_id(
                 pv.fin_cls_cd
             ) AS [Admit FC],
-
+ 
             dbo.fn_get_cod_ds(
                 pv.fin_cls_cd
             ) AS [Admit FC Name],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_dtl_ext_id(
                     pv.cur_fin_cls_cd
                 ),
                 ''
             ) AS [Curr FC],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_ds(
                     pv.cur_fin_cls_cd
                 ),
                 ''
             ) AS [Curr FC Nm],
-
+ 
             ISNULL(
                 pat.lst_nm,
                 ''
             ) AS [Pat Last Nm],
-
+ 
             ISNULL(
                 pat.mid_nm,
                 ''
             ) AS [Pat Middle Nm],
-
+ 
             ISNULL(
                 pat.fst_nm,
                 ''
             ) AS [Pat First Nm],
-
+ 
             ISNULL(
                 pat.nam_sfx_cd,
                 ''
             ) AS [Pat Name Suf],
-
+ 
             CONVERT(
     varchar(10),
     TRY_CONVERT(datetime2, pat.bth_ts, 121),
     101
 ) AS [Pat DOB],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_dtl_ext_id(
                     pat.sex_cd
                 ),
                 ''
             ) AS [Pat Gender],
-
+ 
             ISNULL(
                 pat.soc_scu_no,
                 ''
             ) AS [Pat SSN],
-
+ 
             ISNULL(
                 padr.adr_str_1,
                 ''
             ) AS [Pat Addr 1],
-
+ 
             ISNULL(
                 padr.adr_str_2,
                 ''
             ) AS [Pat Addr 2],
-
+ 
             ISNULL(
                 padr.cty_nm,
                 ''
             ) AS [Pat City],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_dtl_ext_id(
                     padr.ste_cd
                 ),
                 ''
             ) AS [Pat State],
-
+ 
             ISNULL(
                 padr.zip_cd,
                 ''
             ) AS [Pat Zip],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_dtl_ext_id(
                     padr.cty_cd
                 ),
                 ''
             ) AS [Pat Country],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_dtl_ext_id(
                     padr.ste_cd
                 ),
                 ''
             ) AS [Pat Province],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
@@ -300,26 +301,26 @@ ISNULL(disp.cod_dtl_ds, '') AS [DischargeDisposition],
                             RTRIM(pphn.phn_lcl_no),
                             ''
                         )
-
+ 
                     FROM TSM061_ENT_PHN ephn
-
+ 
                     LEFT JOIN TSM060_PHONE pphn
                         ON pphn.phn_int_id =
                            ephn.phn_int_id
-
+ 
                     WHERE ephn.psn_int_id =
                           pat.psn_int_id
-
+ 
                       AND dbo.fn_get_cod_dtl_ext_id(
                               ephn.phn_use_cd
                           ) IN ('HOME', 'MAIN')
-
+ 
                     ORDER BY
                         ephn.lst_mod_ts DESC
                 ),
                 ''
             ) AS [Pat Home Ph],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
@@ -340,26 +341,26 @@ ISNULL(disp.cod_dtl_ds, '') AS [DischargeDisposition],
                             RTRIM(pphn.phn_lcl_no),
                             ''
                         )
-
+ 
                     FROM TSM061_ENT_PHN ephn
-
+ 
                     LEFT JOIN TSM060_PHONE pphn
                         ON pphn.phn_int_id =
                            ephn.phn_int_id
-
+ 
                     WHERE ephn.psn_int_id =
                           pat.psn_int_id
-
+ 
                       AND dbo.fn_get_cod_dtl_ext_id(
                               ephn.phn_use_cd
                           ) = 'WORK'
-
+ 
                     ORDER BY
                         ephn.lst_mod_ts DESC
                 ),
                 ''
             ) AS [Pat Work Ph],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
@@ -380,155 +381,155 @@ ISNULL(disp.cod_dtl_ds, '') AS [DischargeDisposition],
                             RTRIM(pphn.phn_lcl_no),
                             ''
                         )
-
+ 
                     FROM TSM061_ENT_PHN ephn
-
+ 
                     LEFT JOIN TSM060_PHONE pphn
                         ON pphn.phn_int_id =
                            ephn.phn_int_id
-
+ 
                     WHERE ephn.psn_int_id =
                           pat.psn_int_id
-
+ 
                       AND dbo.fn_get_cod_dtl_ext_id(
                               ephn.phn_use_cd
                           ) IN ('CELL', 'MOBILE')
-
+ 
                     ORDER BY
                         ephn.lst_mod_ts DESC
                 ),
                 ''
             ) AS [Pat Cell Ph],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
                         org.org_nm
-
+ 
                     FROM THR101_EMP_HIST_HDR eml
-
+ 
                     LEFT JOIN TSM030_ORGANIZATION org
                         ON org.org_int_id =
                            eml.empr_int_id
-
+ 
                     WHERE eml.psn_int_id =
                           pv.psn_int_id
-
+ 
                     ORDER BY
                         eml.emp_seq_no DESC
                 ),
                 ''
             ) AS [Pat Empl Nm],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
                         dbo.fn_get_cod_ds(
                             vpyr.rel_cd
                         )
-
+ 
                     FROM TPM311_VISIT_PAYOR vpyr
-
+ 
                     WHERE vpyr.vst_int_id =
                           pv.vst_int_id
-
+ 
                       AND vpyr.pyr_seq_no =
                           4981
                 ),
                 ''
             ) AS [Guar Relation],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
                         vpyr.pol_hld_nm
-
+ 
                     FROM TPM311_VISIT_PAYOR vpyr
-
+ 
                     WHERE vpyr.vst_int_id =
                           pv.vst_int_id
-
+ 
                       AND vpyr.pyr_seq_no =
                           4981
                 ),
                 ''
             ) AS [Guar],
-
+ 
             ISNULL(
                 guar.fst_nm,
                 ''
             ) AS [Guar First Nm],
-
+ 
             ISNULL(
                 guar.mid_nm,
                 ''
             ) AS [Guar Middle Nm],
-
+ 
             ISNULL(
                 guar.lst_nm,
                 ''
             ) AS [Guar Last Nm],
-
+ 
             ISNULL(
                 guar.nam_sfx_cd,
                 ''
             ) AS [Guar Name Suf],
-
+ 
             guar.bth_ts AS [Guar DOB],
-
+ 
             ISNULL(
                 guar.soc_scu_no,
                 ''
             ) AS [Guar SSN],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_dtl_ext_id(
                     guar.sex_cd
                 ),
                 ''
             ) AS [Guar Gender],
-
+ 
             ISNULL(
                 gadr.adr_str_1,
                 ''
             ) AS [Guar Addr 1],
-
+ 
             ISNULL(
                 gadr.adr_str_2,
                 ''
             ) AS [Guar Addr 2],
-
+ 
             ISNULL(
                 gadr.cty_nm,
                 ''
             ) AS [Guar City],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_dtl_ext_id(
                     gadr.ste_cd
                 ),
                 ''
             ) AS [Guar State],
-
+ 
             ISNULL(
                 gadr.zip_cd,
                 ''
             ) AS [Guar Zipcode],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_dtl_ext_id(
                     gadr.cty_cd
                 ),
                 ''
             ) AS [Guar Country],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_dtl_ext_id(
                     gadr.ste_cd
                 ),
                 ''
             ) AS [Guar Province],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
@@ -549,26 +550,26 @@ ISNULL(disp.cod_dtl_ds, '') AS [DischargeDisposition],
                             RTRIM(pphn.phn_lcl_no),
                             ''
                         )
-
+ 
                     FROM TSM061_ENT_PHN ephn
-
+ 
                     LEFT JOIN TSM060_PHONE pphn
                         ON pphn.phn_int_id =
                            ephn.phn_int_id
-
+ 
                     WHERE ephn.psn_int_id =
                           guar.psn_int_id
-
+ 
                       AND dbo.fn_get_cod_dtl_ext_id(
                               ephn.phn_use_cd
                           ) IN ('HOME', 'MAIN')
-
+ 
                     ORDER BY
                         ephn.lst_mod_ts DESC
                 ),
                 ''
             ) AS [Guar Home Ph],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
@@ -581,7 +582,7 @@ ISNULL(disp.cod_dtl_ds, '') AS [DischargeDisposition],
                         +
                         ISNULL(
                             RTRIM(pphn.phn_exc_no) +
-                            '-',
+                           '-',
                             ''
                         )
                         +
@@ -589,26 +590,26 @@ ISNULL(disp.cod_dtl_ds, '') AS [DischargeDisposition],
                             RTRIM(pphn.phn_lcl_no),
                             ''
                         )
-
+ 
                     FROM TSM061_ENT_PHN ephn
-
+ 
                     LEFT JOIN TSM060_PHONE pphn
                         ON pphn.phn_int_id =
                            ephn.phn_int_id
-
+ 
                     WHERE ephn.psn_int_id =
                           guar.psn_int_id
-
+ 
                       AND dbo.fn_get_cod_dtl_ext_id(
                               ephn.phn_use_cd
                           ) = 'WORK'
-
+ 
                     ORDER BY
                         ephn.lst_mod_ts DESC
                 ),
                 ''
             ) AS [Guar Work Ph],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
@@ -629,173 +630,173 @@ ISNULL(disp.cod_dtl_ds, '') AS [DischargeDisposition],
                             RTRIM(pphn.phn_lcl_no),
                             ''
                         )
-
+ 
                     FROM TSM061_ENT_PHN ephn
-
+ 
                     LEFT JOIN TSM060_PHONE pphn
                         ON pphn.phn_int_id =
                            ephn.phn_int_id
-
+ 
                     WHERE ephn.psn_int_id =
                           guar.psn_int_id
-
+ 
                       AND dbo.fn_get_cod_dtl_ext_id(
                               ephn.phn_use_cd
                           ) IN ('CELL', 'MOBILE')
-
+ 
                     ORDER BY
                         ephn.lst_mod_ts DESC
                 ),
                 ''
             ) AS [Guar Cell Ph],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
                         dbo.fn_get_org_name(
                             vpyr.eml_int_id
                         )
-
+ 
                     FROM TPM311_VISIT_PAYOR vpyr
-
+ 
                     WHERE vpyr.vst_int_id =
                           pv.vst_int_id
-
+ 
                       AND vpyr.pyr_seq_no =
                           4981
                 ),
                 ''
             ) AS [Guar Empl],
-
-            DATEDIFF(
+ 
+            case when pv.adm_ts<getdate() then  DATEDIFF(
                 hour,
                 pv.adm_ts,
                 ISNULL(
                     pv.dschrg_ts,
                     GETDATE()
                 )
-            ) AS [LOSHours],
-
+            ) end AS [LOSHours],
+ 
             ISNULL(
                 pdrg.drg_wgt_no,
                 ''
             ) AS [DRG Weight],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_ds(
                     pv.adm_src_cd
                 ),
                 ''
             ) AS [AdmitSource],
-
+ 
             ISNULL(
                 dbo.fn_get_cod_ds(
                     pv.dschg_sta_cd
                 ),
                 ''
             ) AS [DischStat],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
                         plan_ds
-
+ 
                     FROM TPM311_VISIT_PAYOR vpyr
-
+ 
                     INNER JOIN TPM700_PAYOR_PLAN ppln
                         ON ppln.plan_int_id =
                            vpyr.plan_int_id
-
+ 
                        AND ppln.row_sta_cd =
                            'A'
-
+ 
                     WHERE vpyr.vst_int_id =
                           pv.vst_int_id
-
+ 
                       AND dbo.fn_get_cod_dtl_ext_id(
                               vpyr.pyr_seq_no
                           ) = '1'
-
+ 
                       AND vpyr.row_sta_cd =
                           'A'
                 ),
                 ''
             ) AS [primary I-Plan description],
-
+ 
             ISNULL(
                 (
                     SELECT TOP 1
                         plan_ds
-
+ 
                     FROM TPM311_VISIT_PAYOR vpyr
-
+ 
                     INNER JOIN TPM700_PAYOR_PLAN ppln
                         ON ppln.plan_int_id =
                            vpyr.plan_int_id
-
+ 
                        AND ppln.row_sta_cd =
                            'A'
-
+ 
                     WHERE vpyr.vst_int_id =
                           pv.vst_int_id
-
+ 
                       AND dbo.fn_get_cod_dtl_ext_id(
                               vpyr.pyr_seq_no
                           ) = '2'
-
+ 
                       AND vpyr.row_sta_cd =
                           'A'
                 ),
                 ''
             ) AS [secondary I-Plan description],
-
+ 
             dbo.fn_get_cod_dtl_ext_id(
                 pat.rac_cd
             ) AS [Race],
-
+ 
             dbo.fn_get_cod_dtl_ext_id(
                 pat.pri_lng_cd
             ) AS [Language],
-
+ 
             ISNULL(
                 (
                     SELECT
                         vpyr.certificate_no
-
+ 
                     FROM TPM311_VISIT_PAYOR vpyr
-
+ 
                     WHERE vpyr.vst_int_id =
                           pv.vst_int_id
-
+ 
                       AND vpyr.pyr_seq_no =
                           4981
-
+ 
                       AND vpyr.row_sta_cd =
                           'A'
                 ),
                 ''
             ) AS [Insurance1PolicyID]
-
-
+ 
+ 
 ,(select top 1 cg.car_gvr_ext_id
 from  TPM315_VISIT_CARE_GIVER  vcg
 inner join TPM114_CAR_GVR_FUNC            cgf on cgf.func_aso_int_id = vcg.func_aso_int_id
 inner join TSM180_MST_COD_DTL dtl on dtl.cod_dtl_int_id= cgf.func_int_id
 inner join TPM100_CARE_GIVER        cg    on cg.car_gvr_int_id = cgf.car_gvr_int_id
 inner join TSM040_PERSON_HDR hdr on hdr.psn_int_id=cg.psn_int_id
-
-where vcg.vst_int_id=pv.vst_int_id and vcg.row_sta_cd='A' order by vcg.aso_eff_ts desc) PCP_ID
-
+ 
+where vcg.vst_int_id=pv.vst_int_id and vcg.row_sta_cd='A' AND dtl.cod_dtl_ext_id ='PCP' order by vcg.aso_eff_ts desc) PCP_ID
+ 
 ,(select top 1 dbo.fn_format_full_name(hdr.lst_nm,hdr.nam_sfx_cd,hdr.fst_nm,hdr.mid_nm,1 ) AS PCP
-
+ 
 from  TPM315_VISIT_CARE_GIVER  vcg
 inner join TPM114_CAR_GVR_FUNC            cgf on cgf.func_aso_int_id = vcg.func_aso_int_id
 inner join TSM180_MST_COD_DTL dtl on dtl.cod_dtl_int_id= cgf.func_int_id
 inner join TPM100_CARE_GIVER        cg    on cg.car_gvr_int_id = cgf.car_gvr_int_id
 inner join TSM040_PERSON_HDR hdr on hdr.psn_int_id=cg.psn_int_id
-
-where vcg.vst_int_id=pv.vst_int_id and vcg.row_sta_cd='A' order by vcg.aso_eff_ts desc) PCP_NAME
-
+ 
+where vcg.vst_int_id=pv.vst_int_id and vcg.row_sta_cd='A' AND dtl.cod_dtl_ext_id ='PCP' order by vcg.aso_eff_ts desc) PCP_NAME
+ 
 ,CASE
     WHEN rtrim(dbo.fn_get_loc_ext_id(loc_lvl_4_id))
          + '-' +
@@ -808,54 +809,54 @@ where vcg.vst_int_id=pv.vst_int_id and vcg.row_sta_cd='A' order by vcg.aso_eff_t
          rtrim(dbo.fn_get_loc_ext_id(loc_lvl_5_id))
 END AS Room
         FROM TPM300_PAT_VISIT pv
-
+ 
         LEFT JOIN TSM040_PERSON_HDR pat
             ON pat.psn_int_id =
                pv.psn_int_id
-
+ 
         LEFT JOIN TSM021_ENT_ADR eadr
             ON eadr.psn_int_id =
                pat.psn_int_id
-
+ 
            AND eadr.pri_fg =
                'Y'
-
+ 
         LEFT JOIN TSM020_ADDRESS padr
             ON padr.adr_int_id =
                eadr.adr_int_id
-
+ 
         LEFT JOIN TMR410_VISIT_DRG pdrg
             ON pdrg.vst_int_id =
                pv.vst_int_id
-
+ 
         LEFT JOIN TSM913_DRG_REF drgver
             ON drgver.drg_int_id =
                pdrg.drg_int_id
-
+ 
         LEFT JOIN TPM350_VISIT_GUARANTOR vguar
             ON vguar.vst_int_id =
                pv.vst_int_id
-
+ 
            AND vguar.guar_seq_no =
                4981
-
+ 
         LEFT JOIN TSM040_PERSON_HDR guar
             ON guar.psn_int_id =
                vguar.guar_int_id
-
+ 
         LEFT JOIN TSM021_ENT_ADR geadr
             ON geadr.psn_int_id =
                guar.psn_int_id
-
+ 
            AND geadr.pri_fg =
                'Y'
-
+ 
         LEFT JOIN TSM020_ADDRESS gadr
             ON gadr.adr_int_id =
                geadr.adr_int_id
     left join TSM180_MST_COD_DTL disp on disp.cod_dtl_int_id=pv.dis_des_cd
         WHERE pv.dschrg_ts IS NULL
-        )t where t.[Phys Name Attending]!='CLIENT, ACCOUNT'
+        )t where t.[Phys Name Attending]!='CLIENT, ACCOUNT' and t.Facility!=''
         """
 
         parameters = []

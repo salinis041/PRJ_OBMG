@@ -119,7 +119,11 @@ def get_patientVisit(visit_id):
                 ChiefComplaint AdmitReason,
                  Facility ServicingFacility,
                ISNULL([Admit FC Name],'') PAYOR,
-               Room Room
+               Room Room,
+                FORMAT(
+    TRY_CONVERT(datetime2, AdmitDateTime, 121),
+    'MM/dd/yyyy hh:mm:ss tt'
+) AS AdmitDateTime, [Discharge Date] as DischargeDateTimeDisplay
                
                 --HospitalService,
                 -- Location,
@@ -1022,7 +1026,7 @@ def ConfirmApoimnt_ETask(data,commentData):
         update_sql = """
                                          UPDATE dbo.EncoutTask
                                          SET
-                                             [Task_status] = 'Completed',
+                                             [Task_status] = ?,
                                              Dispos = ?,
                                              Assigby = 1,
                                              ModifyBy = 1,
@@ -1032,6 +1036,7 @@ def ConfirmApoimnt_ETask(data,commentData):
 
         cursor.execute(
             update_sql,
+            data.get("Tstatus"),
             data.get("disposition"),
             data.get("TId")
         )
