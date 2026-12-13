@@ -12,6 +12,15 @@
 .ap-modal-close{position:sticky;top:0;float:right;z-index:2;border:0;background:#fff;border-radius:50%;width:34px;height:34px;font-size:22px;cursor:pointer}
 .ap-notice{display:none;padding:10px 14px;margin:12px 0;border-radius:6px}.ap-notice.show{display:block}.ap-notice.success{background:#e8f7ed;color:#176534}.ap-notice.error{background:#fdecec;color:#a12626}
 .ap-loading{text-align:center;padding:24px;color:#667085}.ap-table-wrap tr[hidden]{display:none}
+#providerSpecialty,
+.ap-field:has(#providerSpecialty) {
+    display: none !important;
+}
+
+/* Keep the speciality field hidden inside the dynamically loaded appointment modal. */
+#appointmentModal #providerSpecialty,
+#appointmentModal .ap-field:has(#providerSpecialty),
+#providerSpecialty { display: none !important; }
 </style>
 </head>
 <body>

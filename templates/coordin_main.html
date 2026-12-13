@@ -1223,9 +1223,10 @@
                         </option>
                         {% endfor %}
                       </select>
-                        <label class="form-label mt-2" for="appointmentSpeciality">Speciality</label>
+                        <label class="form-label mt-2" for="appointmentSpeciality" style="display: none !important;">Speciality</label>
                         <input class="form-control" type="text" name="speciality" id="appointmentSpeciality"
-                               value="{{ appointment.Speciality or '' if appointment else '' }}" readonly>
+                               value="{{ appointment.Speciality or '' if appointment else '' }}" readonly
+                               style="display: none !important;" aria-hidden="true" tabindex="-1">
                       <label class="form-label mt-2">Practice Address *</label>
                       <div id="appointmentAddressList" class="border rounded p-2 mb-2"
                            style="max-height:190px; overflow-y:auto;"
@@ -1251,11 +1252,11 @@
                     </div>
                     <div class="col-lg-6 col-12">
                       <label class="form-label fw-semibold">Why was this provider selected? *</label>
-                      {% set appointment_reasons = [('established','This is the patient’s Established Physician/Office','Est_phOffice'),('discharge','This specific provider/office is written in the Discharge Instructions','Pron_inDisch'),('in_network','This provider/office is the first available in-network','Prov_inNet'),('restricted_insurance','This provider accepts the patient’s Restricted Insurance','Prov_RestIns'),('chosen_patient','This provider was Chosen by the Patient','Prov_chpat'),('assigned_insurance','This provider is Assigned by Insurance','Prov_AssIns'),('availability','This provider/office Has Availability','Prov_Aval'),('far_hospital','Patient wanted a provider Far From Hospital','Prov_FarHosp'),('chosen_pcp','This provider was Chosen by the Patient’s PCP','Prov_ChPcp')] %}
-                      {% for key, label, column in appointment_reasons %}
+                      {% set appointment_reasons = [('established','This is the patient’s Established Physician/Office','Est_phOffice','EST'),('discharge','This specific provider/office is written in the Discharge Instructions','Pron_inDisch','DIS'),('in_network','This provider/office is the first available in-network','Prov_inNet','NET'),('restricted_insurance','This provider accepts the patient’s Restricted Insurance','Prov_RestIns','RES'),('chosen_patient','This provider was Chosen by the Patient','Prov_chpat','PAT'),('assigned_insurance','This provider is Assigned by Insurance','Prov_AssIns','INS'),('availability','This provider/office Has Availability','Prov_Aval','AVL'),('far_hospital','Patient wanted a provider Far From Hospital','Prov_FarHosp','FAR'),('chosen_pcp','This provider was Chosen by the Patient’s PCP','Prov_ChPcp','PCP')] %}
+                      {% for key, label, column, code in appointment_reasons %}
                       <label class="appointment-reason border rounded mb-2 bg-white">
                         <input class="form-check-input" type="radio" name="provider_selection_reason" value="{{ key }}"
-                          {% if appointment and appointment[column] == 'Y' %}checked{% endif %}>
+                          {% if appointment and (appointment.Prov_selctn == code or appointment[column] == 'Y') %}checked{% endif %}>
                         {{ label }}
                       </label>
                       <input type="hidden" name="{{ key }}" value="">

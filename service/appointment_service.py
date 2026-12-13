@@ -66,6 +66,22 @@ def parse_form(form):
     else:
         time_value = None
 
+    # The coordinator form uses one radio group, not nine independent checkboxes.
+    reason_codes = {
+        'established': 'EST',
+        'discharge': 'DIS',
+        'in_network': 'NET',
+        'restricted_insurance': 'RES',
+        'chosen_patient': 'PAT',
+        'assigned_insurance': 'INS',
+        'availability': 'AVL',
+        'far_hospital': 'FAR',
+        'chosen_pcp': 'PCP',
+    }
+    selected_reason = form.get('provider_selection_reason', '').strip()
+    if selected_reason not in reason_codes:
+        selected_reason = None
+
     return {
         'acct': form.get('acct', '').strip() or None,
         'mrn': form.get('mrn', '').strip() or None,
@@ -78,16 +94,17 @@ def parse_form(form):
         'speciality': specialty or None,
         'status': form.get('app_status', '').strip() or 'Pending',
         'instructions': form.get('app_instr', '').strip() or None,
-        'established': _flag(form, 'established'),
-        'discharge': _flag(form, 'discharge'),
-        'in_network': _flag(form, 'in_network'),
-        'restricted_insurance': _flag(form, 'restricted_insurance'),
-        'chosen_patient': _flag(form, 'chosen_patient'),
-        'assigned_insurance': _flag(form, 'assigned_insurance'),
-        'availability': _flag(form, 'availability'),
-        'far_hospital': _flag(form, 'far_hospital'),
-        'chosen_pcp': _flag(form, 'chosen_pcp'),
+        'established': 'Y' if selected_reason == 'established' else 'N',
+        'discharge': 'Y' if selected_reason == 'discharge' else 'N',
+        'in_network': 'Y' if selected_reason == 'in_network' else 'N',
+        'restricted_insurance': 'Y' if selected_reason == 'restricted_insurance' else 'N',
+        'chosen_patient': 'Y' if selected_reason == 'chosen_patient' else 'N',
+        'assigned_insurance': 'Y' if selected_reason == 'assigned_insurance' else 'N',
+        'availability': 'Y' if selected_reason == 'availability' else 'N',
+        'far_hospital': 'Y' if selected_reason == 'far_hospital' else 'N',
+        'chosen_pcp': 'Y' if selected_reason == 'chosen_pcp' else 'N',
         'selection_notes': form.get('selection_notes', '').strip() or None,
+        'provider_selection': reason_codes.get(selected_reason) if selected_reason else None,
     }
 
 

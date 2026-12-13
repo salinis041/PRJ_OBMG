@@ -92,7 +92,7 @@ def list_appointments(acct=None, include_archived=False):
                    a.App_date, a.App_time, a.App_status, a.App_instr,
                    a.Est_phOffice, a.Pron_inDisch, a.Prov_inNet,
                    a.Prov_RestIns, a.Prov_chpat, a.Prov_AssIns,
-                   a.Prov_Aval, a.Prov_FarHosp, a.Prov_ChPcp, a.Pro_Slreasn,
+                   a.Prov_Aval, a.Prov_FarHosp, a.Prov_ChPcp, a.Pro_Slreasn, a.Prov_selctn,
                    u.Uname AS ProviderUsername,
                    LTRIM(RTRIM(CONCAT(ISNULL(u.Fname, ''), ' ', ISNULL(u.Lname, '')))) AS ProviderName,
                    u.Utype AS ProviderType, u.Hphone, u.Mphone
@@ -114,7 +114,7 @@ def get_appointment(aid):
             SELECT AId, Acct, Mrn, ReType, PrId, PAdId, Speciality, App_add, App_date, App_time,
                    App_status, App_instr, Est_phOffice, Pron_inDisch,
                    Prov_inNet, Prov_RestIns, Prov_chpat, Prov_AssIns,
-                   Prov_Aval, Prov_FarHosp, Prov_ChPcp, Pro_Slreasn
+                   Prov_Aval, Prov_FarHosp, Prov_ChPcp, Pro_Slreasn, Prov_selctn
             FROM dbo.Appmnt WHERE AId = ?
         """, (aid,))
         row = cursor.fetchone()
@@ -136,7 +136,7 @@ def save_appointment(data, user_id=None, aid=None):
             data['instructions'], data['established'], data['discharge'],
             data['in_network'], data['restricted_insurance'], data['chosen_patient'],
             data['assigned_insurance'], data['availability'], data['far_hospital'],
-            data['chosen_pcp'], data['selection_notes']
+            data['chosen_pcp'], data['selection_notes'], data['provider_selection']
         )
         if aid is None:
             cursor.execute("""
@@ -144,10 +144,10 @@ def save_appointment(data, user_id=None, aid=None):
                     Acct, Mrn, ReType, PrId, PAdId, Speciality, App_add, App_date, App_time,
                     App_status, App_instr, Est_phOffice, Pron_inDisch,
                     Prov_inNet, Prov_RestIns, Prov_chpat, Prov_AssIns,
-                    Prov_Aval, Prov_FarHosp, Prov_ChPcp, Pro_Slreasn,
+                    Prov_Aval, Prov_FarHosp, Prov_ChPcp, Pro_Slreasn, Prov_selctn,
                     CreateBy, CreateDt
                 ) VALUES (
-                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                     ?, GETDATE()
                 )
             """, values + (user_id,))
@@ -158,7 +158,7 @@ def save_appointment(data, user_id=None, aid=None):
                     App_time=?, App_status=?, App_instr=?, Est_phOffice=?,
                     Pron_inDisch=?, Prov_inNet=?, Prov_RestIns=?, Prov_chpat=?,
                     Prov_AssIns=?, Prov_Aval=?, Prov_FarHosp=?, Prov_ChPcp=?,
-                    Pro_Slreasn=?, ModifyBy=?, ModifyDt=GETDATE()
+                    Pro_Slreasn=?, Prov_selctn=?, ModifyBy=?, ModifyDt=GETDATE()
                 WHERE AId=?
             """, values + (user_id, aid))
             if cursor.rowcount == 0:
