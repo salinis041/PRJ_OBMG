@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appointments</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/appointments.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/common-ui.css') }}">
+<style>
+.ap-toolbar h2{font-size:17px;font-weight:600}.ap-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ap-modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.48);z-index:1000;padding:24px;overflow:auto}
+.ap-modal.open{display:block}.ap-modal-dialog{position:relative;background:#f7f9fb;max-width:1050px;margin:2vh auto;padding:20px;border-radius:10px;max-height:94vh;overflow:auto}
+.ap-modal-close{position:sticky;top:0;float:right;z-index:2;border:0;background:#fff;border-radius:50%;width:34px;height:34px;font-size:22px;cursor:pointer}
+.ap-notice{display:none;padding:10px 14px;margin:12px 0;border-radius:6px}.ap-notice.show{display:block}.ap-notice.success{background:#e8f7ed;color:#176534}.ap-notice.error{background:#fdecec;color:#a12626}
+.ap-loading{text-align:center;padding:24px;color:#667085}.ap-table-wrap tr[hidden]{display:none}
+#providerSpecialty,
+.ap-field:has(#providerSpecialty) {
+    display: none !important;
+}
+
+/* Keep the speciality field hidden inside the dynamically loaded appointment modal. */
+#appointmentModal #providerSpecialty,
+#appointmentModal .ap-field:has(#providerSpecialty),
+#providerSpecialty { display: none !important; }
+</style>
+</head>
+<body>
+<main class="ap-page">
+<header class="ap-header"><div><h1>Appointments</h1><p>Manage patient appointments.</p></div><button type="button" class="ap-btn primary" id="addAppointment">＋ Add</button></header>
+<div id="notice" class="ap-notice" role="status" aria-live="polite"></div>
+<section class="ap-panel"><div class="ap-toolbar"><h2>Appointments</h2><input id="search" type="search" placeholder="Search appointments"></div>
+<div class="ap-table-wrap"><table id="appointments"><thead><tr><th>When</th><th>Provider</th><th>Phone</th><th>Record Type</th><th>Status</th><th>Account</th><th>MRN</th><th>Actions</th></tr></thead>
+<tbody id="appointmentRows">
+{% for a in appointments %}
+<tr><td>{{ a.App_date.strftime('%m/%d/%Y') if a.App_date else '' }} {{ a.App_time or '' }}</td><td>{{ a.ProviderName or a.ProviderUsername or ('Provider #' ~ a.PrId if a.PrId else '') }}</td><td>{{ a.Hphone or a.Mphone or '' }}</td><td>{{ 'New' if a.ReType == 'N' else 'Logged' if a.ReType == 'L' else '' }}</td><td><span class="ap-status">{{ a.App_status or '' }}</span></td><td>{{ a.Acct or '' }}</td><td>{{ a.Mrn or '' }}</td><td><button type="button" class="ap-btn edit-appointment" data-url="{{ url_for('appointment_routes.edit', aid=a.AId) }}">Edit</button></td></tr>
+{% else %}<tr><td colspan="8" class="empty">No appointments found.</td></tr>{% endfor %}
+</tbody></table></div></section>
+</main>
+<div class="ap-modal" id="appointmentModal" aria-hidden="true"><div class="ap-modal-dialog"><button type="button" class="ap-modal-close" id="closeAppointmentModal" aria-label="Close">×</button><div id="appointmentModalBody"></div></div></div>
+<script>
+(() => {
+  const listUrl = {{ url_for('appointment_routes.api_list')|tojson }};
+  const createUrl = {{ url_for('appointment_routes.create')|tojson }};
+  const rows = document.getElementById('appointmentRows');
+  const modal = document.getElementById('appointmentModal');
+  const modalBody = document.getElementById('appointmentModalBody');
+  const notice = document.getElementById('notice');
+  const search = document.getElementById('search');
+
+  function showNotice(message, type='success') {
+    notice.textContent = message; notice.className = `ap-notice show ${type}`;
+    window.setTimeout(() => notice.classList.remove('show'), 4000);
+  }
+  function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function displayDate(value) {
+    if (!value) return '';
+    const d = new Date(value); return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('en-US');
+  }
+  function renderRows(items) {
+    if (!items.length) { rows.innerHTML = '<tr><td colspan="8" class="empty">No appointments found.</td></tr>'; return; }
+    rows.innerHTML = items.map(a => {
+      const provider = a.ProviderName || a.ProviderUsername || (a.PrId ? `Provider #${a.PrId}` : '');
+      const recordType = a.ReType === 'N' ? 'New' : a.ReType === 'L' ? 'Logged' : '';
+      const editUrl = `/appointments/${encodeURIComponent(a.AId)}/edit`;
+      return `<tr><td>${esc(displayDate(a.App_date))} ${esc(a.App_time || '')}</td><td>${esc(provider)}</td><td>${esc(a.Hphone || a.Mphone || '')}</td><td>${esc(recordType)}</td><td><span class="ap-status">${esc(a.App_status || '')}</span></td><td>${esc(a.Acct || '')}</td><td>${esc(a.Mrn || '')}</td><td><button type="button" class="ap-btn edit-appointment" data-url="${editUrl}">Edit</button></td></tr>`;
+    }).join('');
+    applySearch();
+  }
+  async function loadAppointments() {
+    rows.innerHTML = '<tr><td colspan="8" class="ap-loading">Loading appointments…</td></tr>';
+    try {
+      const response = await fetch(listUrl, {headers:{'X-Requested-With':'XMLHttpRequest'}});
+      const data = await response.json(); if (!response.ok || !data.success) throw new Error(data.message || 'Unable to load appointments.');
+      renderRows(data.appointments);
+    } catch (error) { rows.innerHTML = `<tr><td colspan="8" class="empty">${esc(error.message)}</td></tr>`; }
+  }
+  function applySearch() {
+    const q = search.value.toLowerCase();
+    rows.querySelectorAll('tr').forEach(row => row.hidden = !row.innerText.toLowerCase().includes(q));
+  }
+  async function openForm(url) {
+    modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
+    modalBody.innerHTML = '<div class="ap-loading">Loading form…</div>';
+    try {
+      const response = await fetch(url, {headers:{'X-Requested-With':'XMLHttpRequest'}});
+      if (!response.ok) throw new Error('Unable to load appointment form.');
+      const html = await response.text(); const doc = new DOMParser().parseFromString(html, 'text/html');
+      const page = doc.querySelector('.ap-page'); if (!page) throw new Error('Appointment form was not found.');
+      modalBody.innerHTML = page.innerHTML;
+      const form = modalBody.querySelector('form.ap-form');
+      if (form) { form.dataset.submitUrl = url; setupProviderAddress(form); }
+    } catch (error) { modalBody.innerHTML = `<p class="ap-alert error">${esc(error.message)}</p>`; }
+  }
+  function closeModal() { modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); modalBody.innerHTML=''; }
+  async function setupProviderAddress(form) {
+    const provider = form.querySelector('[name="provider_id"]');
+    const addressSelect = form.querySelector('[name="pad_id"]');
+    const specialtyInput = form.querySelector('[name="speciality"]');
+    if (!provider || !addressSelect) return;
+
+    const syncProviderSpecialty = () => {
+      const selectedOption = provider.options[provider.selectedIndex];
+      if (specialtyInput) {
+        specialtyInput.value = selectedOption ? (selectedOption.dataset.specialty || '') : '';
+      }
+    };
+
+    const loadAddresses = async (selected='') => {
+      addressSelect.innerHTML = '<option value="">Loading addresses…</option>';
+      if (!provider.value) { addressSelect.innerHTML='<option value="">Select Provider First</option>'; return; }
+      try {
+        const response = await fetch(`/appointments/api/providers/${encodeURIComponent(provider.value)}/addresses`);
+        const data = await response.json(); if (!response.ok || !data.success) throw new Error(data.message);
+        addressSelect.innerHTML = '<option value="">Select Practice Address</option>' + data.addresses.map(a => {
+          const label = [a.pr_Loc, a.pr_Addres, a.pr_city, a.pr_state, a.pr_zip].filter(Boolean).join(', ');
+          return `<option value="${esc(a.PAdId)}" ${String(a.PAdId)===String(selected)?'selected':''}>${esc(label || `Address #${a.PAdId}`)}</option>`;
+        }).join('');
+      } catch (e) { addressSelect.innerHTML='<option value="">Could not load addresses</option>'; }
+    };
+    const existing = addressSelect.dataset.selected || addressSelect.value;
+    provider.addEventListener('change', () => {
+      syncProviderSpecialty();
+      addressSelect.dataset.selected = '';
+      loadAddresses('');
+    });
+    syncProviderSpecialty();
+    await loadAddresses(existing);
+  }
+
+  document.getElementById('addAppointment').addEventListener('click', event => { event.preventDefault(); openForm(createUrl); });
+  rows.addEventListener('click', event => { const button=event.target.closest('.edit-appointment'); if(button) openForm(button.dataset.url); });
+  document.getElementById('closeAppointmentModal').addEventListener('click', closeModal);
+  modal.addEventListener('click', event => { if(event.target===modal) closeModal(); });
+  document.addEventListener('keydown', event => { if(event.key==='Escape' && modal.classList.contains('open')) closeModal(); });
+  search.addEventListener('input', applySearch);
+  modalBody.addEventListener('click', event => { if(event.target.closest('a') && event.target.closest('a').textContent.trim()==='×') { event.preventDefault(); closeModal(); } if(event.target.closest('a') && event.target.closest('a').textContent.trim()==='Cancel') { event.preventDefault(); closeModal(); } });
+  modalBody.addEventListener('submit', async event => {
+    const form = event.target.closest('form.ap-form'); if(!form) return;
+    event.preventDefault();
+    const submit = form.querySelector('button[type="submit"]'); const oldText=submit?.textContent;
+    if(submit){submit.disabled=true;submit.textContent='Saving…';}
+    try {
+      const response = await fetch(form.dataset.submitUrl, {method:'POST',body:new FormData(form),headers:{'X-Requested-With':'XMLHttpRequest'}});
+      const data = await response.json(); if(!response.ok || !data.success) throw new Error(data.message || 'Could not save appointment.');
+      closeModal(); await loadAppointments(); showNotice(data.message,'success');
+    } catch(error) { showNotice(error.message,'error'); if(submit){submit.disabled=false;submit.textContent=oldText;} }
+  });
+  // Initial data is loaded asynchronously; the page itself is not navigated or refreshed.
+  loadAppointments();
+})();
+</script>
+</body></html>
