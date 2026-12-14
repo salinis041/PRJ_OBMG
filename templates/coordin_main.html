@@ -1239,7 +1239,7 @@
                       <textarea class="form-control" id="appointmentAddress" name="address" rows="2" readonly>{{ appointment.App_add or '' if appointment else '' }}</textarea>
                       <div class="row mt-1">
                         <div class="col"><label class="form-label">Date *</label><input class="form-control" type="date" name="app_date" required value="{{ appointment.App_date.strftime('%Y-%m-%d') if appointment and appointment.App_date else '' }}"></div>
-                        <div class="col"><label class="form-label">Time (AM/PM)</label><input class="form-control" type="text" name="app_time" placeholder="04:30 PM" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM|am|pm)" title="Enter time like 04:30 PM" value="{{ appointment.App_time.strftime('%I:%M %p') if appointment and appointment.App_time else '' }}"></div>
+                        <div class="col"><label class="form-label">Time (AM/PM) *</label><input class="form-control" type="text" name="app_time" required placeholder="04:30 PM" pattern="(0?[1-9]|1[0-2]):[0-5][0-9]\s?(AM|PM|am|pm)" title="Enter time like 04:30 PM" value="{{ appointment.App_time.strftime('%I:%M %p') if appointment and appointment.App_time else '' }}"></div>
                       </div>
                       <label class="form-label mt-2">Status *</label>
                       <select class="form-select" name="app_status" required>

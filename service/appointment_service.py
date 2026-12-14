@@ -52,6 +52,8 @@ def parse_form(form):
         raise ValueError('Select a valid record type.')
 
     time_value = form.get('app_time', '').strip()
+    if not time_value:
+        raise ValueError('Appointment time is required.')
     if time_value:
         parsed_time = None
         for time_format in ('%I:%M %p', '%I:%M%p', '%H:%M'):

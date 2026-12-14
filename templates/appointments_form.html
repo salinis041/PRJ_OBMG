@@ -29,7 +29,7 @@
 <div class="ap-field"><label>Practice Address *</label><select name="pad_id" required data-selected="{{ appointment.PAdId if appointment else '' }}"><option value="">Select Provider First</option></select></div>
 <div class="ap-field"><label>Address / Additional Details</label><textarea name="address" rows="2">{{ appointment.App_add or '' if appointment else '' }}</textarea></div>
 <div class="ap-field"><label>Date *</label><input type="date" name="app_date" required value="{{ appointment.App_date.strftime('%Y-%m-%d') if appointment and appointment.App_date else '' }}"></div>
-<div class="ap-field"><label>Time</label><input name="app_time" maxlength="20" placeholder="e.g. 11:30 AM" value="{{ appointment.App_time or '' if appointment else '' }}"></div>
+<div class="ap-field"><label>Time *</label><input name="app_time" required maxlength="20" placeholder="e.g. 11:30 AM" value="{{ appointment.App_time or '' if appointment else '' }}"></div>
 <div class="ap-field"><label>Status *</label><select name="app_status" required>{% for s in ['Pending','Completed','Canceled and Rescheduled','Canceled','Pending - No Answer','No Show'] %}<option value="{{ s }}" {% if appointment and appointment.App_status == s %}selected{% elif not appointment and s == 'Pending' %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
 <div class="ap-field"><label>Patient Appointment Instructions</label><textarea name="app_instr" rows="4">{{ appointment.App_instr or '' if appointment else '' }}</textarea></div>
 </section>
