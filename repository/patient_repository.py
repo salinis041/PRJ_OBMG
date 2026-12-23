@@ -123,7 +123,13 @@ def get_patientVisit(visit_id):
                 FORMAT(
     TRY_CONVERT(datetime2, AdmitDateTime, 121),
     'MM/dd/yyyy hh:mm:ss tt'
-) AS AdmitDateTime, [Discharge Date] as DischargeDateTimeDisplay
+) AS AdmitDateTime, [Discharge Date] as DischargeDateTimeDisplay,
+ISNULL([Guar],'') Guar,ISNULL([Guar Relation],'') GuarRelation,
+ISNULL([Guar Home Ph],'') GuarHomePh,ISNULL([Guar Addr 1],'') GuarAdd
+ ,ISNULL([primary I-Plan description],'') primaryIPlan
+      ,ISNULL([secondary I-Plan description],'') secondaryIPlan
+      ,ISNULL([Insurance1PolicyID],'') Insurance1PolicyID,
+      ISNULL(PCPName,'') PCPName,ISNULL([Phys Name Attending ],'') PhysAttending
                
                 --HospitalService,
                 -- Location,

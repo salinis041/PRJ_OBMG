@@ -7,7 +7,8 @@ from flask import (
 import traceback
 import json
 from service.provider_service import (register_user,get_provider_list,get_provider_list_UId
-,addedit_provider,get_provider_Addlist_UId,delete_providerAddress)
+,addedit_provider,get_provider_Addlist_UId,delete_providerAddress,get_usrlist_proxy
+,get_proxyusrlist,get_usrproxylist,delete_proxyuser)
 provider_routes = Blueprint(
     "provider_routes",
     __name__
@@ -15,9 +16,11 @@ provider_routes = Blueprint(
 @provider_routes.route('/provider/add', methods=['POST'])
 def add_provider():
     data = request.form.to_dict()
+    ProxyUsers = json.loads(request.form.get("ProxyUsers", "[]"))
+    UserProxy = json.loads(request.form.get("UserProxy", "[]"))
 
     try:
-        result = register_user(data)
+        result = register_user(data,ProxyUsers,UserProxy)
         search = request.args.get(
             "search",
             default="",
@@ -27,12 +30,20 @@ def add_provider():
         data = get_provider_list(
             search=search
         )
+        return jsonify({
+            "inserted": True,
+            "message": "Provider added successfully",
+            "visit_id": result,
+            "redirect_url": url_for(
+                'provider_routes.prov_details'
+            )
+        }), 200
 
-        return render_template(
-            "provider.html",
-            details=data["details"],
-            search=search
-        )
+        # return render_template(
+        #     "provider.html",
+        #     details=data["details"],
+        #     search=search
+        # )
 
         # return jsonify({
         #     "inserted": True,
@@ -98,8 +109,11 @@ def get_provider(user_id):
 @provider_routes.route('/providerUser/<int:user_id>', methods=['GET'])
 def get_providerUser(user_id):
     provider = get_provider_list_UId(user_id)
+    userlist = get_usrlist_proxy(user_id)
+    Proxyuserlist = get_proxyusrlist(user_id)
+    Userproxylist=get_usrproxylist(user_id)
 
-    # print(provider)
+    # print(Proxyuserlist)
     # for x in provaddlist:
     #  print(x)
     # if not AddList:
@@ -110,7 +124,9 @@ def get_providerUser(user_id):
     #     "AddList": AddList
     # })
 
-    return jsonify(provider)
+    return jsonify({     "provider": provider,
+         "userlist": userlist,
+        "Proxyuserlist": Proxyuserlist,"Userproxylist":Userproxylist})
 @provider_routes.route('/provider/edit', methods=['POST'])
 def edit_provider():
     data = request.form.to_dict()
@@ -184,4 +200,24 @@ def delete_address(address_id):
             "success": False,
             "message": "Unable to delete address"
         }), 500
+@provider_routes.route('/provider/deleteProxyuser/<int:PrUid>/<int:Uid>', methods=['POST'])
+def deleteProxyuser(PrUid,Uid):
 
+    try:
+        result = delete_proxyuser(PrUid,Uid)
+
+
+
+        return jsonify({
+            "success": True,
+            "message": "Address deleted successfully",
+            "result": result
+        })
+
+    except Exception as e:
+        print("Address Delete Error:", repr(e))
+
+        return jsonify({
+            "success": False,
+            "message": "Unable to delete address"
+        }), 500

@@ -98,7 +98,7 @@ def list_appointments(acct=None, include_archived=False):
                    u.Utype AS ProviderType, u.Hphone, u.Mphone
             FROM dbo.Appmnt a
             LEFT JOIN dbo.Umaster u ON u.Uid = a.PrId
-            WHERE (? IS NULL OR a.Acct = ?)
+            WHERE a.Mrn in (select distinct MedicalRecordNumber from Visits v where ? IS NULL OR v.AccountNumber= ?)
             ORDER BY a.App_date DESC, a.AId DESC
         """, (acct, acct))
         cols = [c[0] for c in cursor.description]

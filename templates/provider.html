@@ -174,7 +174,7 @@
      aria-hidden="true" >
     <div class="modal-dialog" style="width: 1256px; max-width: 95vw;">
         <div class="modal-content">
-            <form method="POST" action="{{ url_for('provider_routes.add_provider') }}">
+            <form method="POST" id="addprovider" action="{{ url_for('provider_routes.add_provider') }}">
                 <div class="modal-header">
                     <h5 class="modal-title">Add Provider</h5>
                     <button type="button" class="btn-close"
@@ -264,15 +264,59 @@
                             </div>
                              <label class="col-3 col-form-label">PASSWORD</label>
                             <div class="col-3">
-                            <input type="text" id="user_pass" name="user_pass"
+                            <input type="password" id="user_pass" name="user_pass"
                                class="form-control" >
                             <input type="hidden" id="usrid" name="usrid" value="Y">
                             </div>
                             </div>
                             </div>
                             <div class="col-12 modal-div">
-                                 <h6 class="fw-bold mb-3"><span class="arrow-toggle">⌄</span>Proxy Users</h6>
-                            </div>
+
+    <h6 class="fw-bold mb-3">
+        <span class="arrow-toggle">⌄</span> Proxy Users
+    </h6>
+
+    <div class="row g-3">
+
+        <!-- LEFT SIDE -->
+        <div class="col-6">
+
+            <label class="form-label fw-bold" for="proxy_uid1">
+                USER CAN ACT ON BEHALF OF
+            </label>
+
+            <select id="proxy_uid1"
+                    name="proxy_uid1" onchange="addSelectedItem2()"
+                    class="form-control">
+            </select>
+
+            <div id="selectedProxy1"
+                 style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+            </div>
+
+        </div>
+
+        <!-- RIGHT SIDE -->
+        <div class="col-6">
+
+            <label class="form-label fw-bold" for="proxy_uid2">
+                USERS WHO CAN ACT ON BEHALF OF
+            </label>
+
+            <select id="proxy_uid2"
+                    name="proxy_uid2"
+                    class="form-control"
+                    onchange="addSelectedItem()">
+            </select>
+
+            <div id="selectedProxy2"
+                 style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+            </div>
+
+        </div>
+
+    </div>
+</div>
                         </div>
                     </div>
                 </div>
@@ -658,7 +702,7 @@ addressDiv.append(header, addressLine1, addressLine2,addressLine3);
         }
         const provider = await response.json();
         console.log("Provider:", provider);
-        const details = provider.details[0];
+        const details = provider.provider.details[0];
        document.getElementById('usrid').value = userId;
        document.getElementById('first_name').value = details.Fname ?? '';
        document.getElementById('last_name').value = details.Lname ?? '';
@@ -669,6 +713,58 @@ addressDiv.append(header, addressLine1, addressLine2,addressLine3);
         document.getElementById('email').value = details.Email ?? '';
         document.getElementById('direct_email').value = details.DEmail ?? '';
         document.getElementById('user_name').value = details.Uname ?? '';
+        const data = provider.userlist;
+       console.log(data);
+    const dropdown = document.getElementById("proxy_uid1");
+
+    dropdown.innerHTML = '<option value="">-- Select User --</option>';
+
+    data.forEach(item => {
+        dropdown.innerHTML += `
+            <option value="${item.id}">
+               ${item.name} - ${item.Utype}
+            </option>
+        `;
+    });
+    const dropdown2 = document.getElementById("proxy_uid2");
+
+    dropdown2.innerHTML = '<option value="">-- Select User --</option>';
+
+    data.forEach(item => {
+        dropdown2.innerHTML += `
+            <option value="${item.id}">
+               ${item.name} - ${item.Utype}
+            </option>
+        `;
+    });
+    //Proxyuserlist
+     const Proxyuser = provider.Proxyuserlist || [];
+    console.log(Proxyuser);
+     selectedSpecialties = [];
+
+        Proxyuser.forEach(item => {
+            selectedSpecialties.push({
+                id: `${item.PrUid}`,
+                name: `${item.Username} - ${item.Utype}`
+            });
+        });
+
+
+    displaySelectedItems();
+    //Userproxylist
+    const UserProxy = provider.Userproxylist || [];
+    console.log(UserProxy);
+     selectedProxy = [];
+
+        UserProxy.forEach(item => {
+            selectedProxy.push({
+                id: `${item.Uid}`,
+                name: `${item.Username} - ${item.Utype}`
+            });
+        });
+
+
+    displaySelectedItems2();
        const modal = new bootstrap.Modal(
             document.getElementById('providerModal')
         );
@@ -823,6 +919,34 @@ const result = await response.json();
             alert(result.message);
         }
 });
+//providerModal
+document.getElementById("addprovider").addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const formData = new FormData(this);
+
+    formData.append("ProxyUsers", JSON.stringify(selectedSpecialties));
+    formData.append("UserProxy", JSON.stringify(selectedProxy));
+
+    const response = await fetch(this.action, {
+        method: "POST",
+        body: formData
+    });
+
+const result = await response.json();
+
+        if (result.inserted) {
+
+            alert(result.message);
+
+            // Navigate to provider.html after successful save
+            window.location.href = result.redirect_url;
+
+        } else {
+            alert(result.message);
+        }
+});
 window.deleteAddress = async function(addressId, button) {
 
 <!--    if (!confirm("Are you sure you want to delete this address?")) {-->
@@ -851,6 +975,223 @@ window.deleteAddress = async function(addressId, button) {
     } catch (error) {
         console.error(error);
         alert("Error deleting address");
+    }
+};
+</script>
+<script>
+let selectedSpecialties = [];
+
+function addSelectedItem() {
+   console.log(selectedSpecialties);
+    const dropdown = document.getElementById("proxy_uid2");
+
+    const value = dropdown.value;
+    const text = dropdown.options[dropdown.selectedIndex].text;
+
+    if (!value) return;
+
+    // Prevent duplicate selection
+    if (selectedSpecialties.some(item => item.id === value)) {
+        dropdown.value = "";
+        return;
+    }
+
+    selectedSpecialties.push({
+        id: value,
+        name: text
+    });
+
+    displaySelectedItems();
+
+    dropdown.value = "";
+}
+
+function displaySelectedItems() {
+
+    const container = document.getElementById("selectedProxy2");
+
+    container.innerHTML = "";
+
+    selectedSpecialties.forEach(item => {
+
+        const div = document.createElement("div");
+
+        div.style.cssText = `
+            display:flex;
+            align-items:center;
+            gap:8px;
+            background:#e9ecef;
+            border:1px solid #ced4da;
+            border-radius:15px;
+            padding:4px 10px;
+            font-size:13px;
+        `;
+
+        const span = document.createElement("span");
+        span.textContent = item.name;
+
+        const close = document.createElement("span");
+        close.textContent = "×";
+        close.style.cssText = `
+            cursor:pointer;
+            color:red;
+            font-size:18px;
+            font-weight:bold;
+        `;
+
+        close.onclick = function () {
+            deleteProxyUser(item.id, this)
+            removeSelectedItem(item.id);
+        };
+
+        div.appendChild(span);
+        div.appendChild(close);
+
+        container.appendChild(div);
+    });
+}
+
+function removeSelectedItem(id) {
+  //var uid= document.getElementById('usrid').value;
+    selectedSpecialties = selectedSpecialties.filter(
+        item => item.id !== id
+    );
+
+    displaySelectedItems();
+}
+//proxy_uid1
+let selectedProxy = [];
+
+function addSelectedItem2() {
+
+    const dropdown2 = document.getElementById("proxy_uid1");
+
+    const value = dropdown2.value;
+    const text = dropdown2.options[dropdown2.selectedIndex].text;
+
+    if (!value) return;
+
+    // Prevent duplicate selection
+    if (selectedProxy.some(item => item.id === value)) {
+        dropdown2.value = "";
+        return;
+    }
+
+    selectedProxy.push({
+        id: value,
+        name: text
+    });
+
+    displaySelectedItems2();
+
+    dropdown2.value = "";
+}
+
+function displaySelectedItems2() {
+
+    const container = document.getElementById("selectedProxy1");
+
+    container.innerHTML = "";
+
+    selectedProxy.forEach(item => {
+
+        const div = document.createElement("div");
+
+        div.style.cssText = `
+            display:flex;
+            align-items:center;
+            gap:8px;
+            background:#e9ecef;
+            border:1px solid #ced4da;
+            border-radius:15px;
+            padding:4px 10px;
+            font-size:13px;
+        `;
+
+        const span = document.createElement("span");
+        span.textContent = item.name;
+
+        const close = document.createElement("span");
+        close.textContent = "×";
+        close.style.cssText = `
+            cursor:pointer;
+            color:red;
+            font-size:18px;
+            font-weight:bold;
+        `;
+
+        close.onclick = function () {
+           deleteUserProxy(item.id,this)
+            removeSelectedItem2(item.id);
+        };
+
+        div.appendChild(span);
+        div.appendChild(close);
+
+        container.appendChild(div);
+    });
+}
+
+function removeSelectedItem2(id) {
+
+    selectedProxy = selectedProxy.filter(
+        item => item.id !== id
+    );
+
+    displaySelectedItems2();
+}
+//deleteProxyUser
+window.deleteProxyUser = async function(PrUid, button) {
+    try {
+       var Uid=document.getElementById('usrid').value;
+        const response = await fetch(`/provider/deleteProxyuser/${PrUid}/${Uid}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+            // Remove address from modal without closing it
+            //button.closest(".address-item").remove();
+
+            alert("Proxyuser deleted successfully");
+        } else {
+            alert(result.message || "Unable to delete Proxyuser");
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert("Error deleting Proxyuser");
+    }
+};
+//deleteUserProxy
+window.deleteUserProxy = async function(PrUid, button) {
+    try {
+       var Uid=document.getElementById('usrid').value;
+        const response = await fetch(`/provider/deleteProxyuser/${Uid}/${PrUid}`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+            // Remove address from modal without closing it
+            //button.closest(".address-item").remove();
+
+            alert("Userproxy deleted successfully");
+        } else {
+            alert(result.message || "Unable to delete Userproxy");
+        }
+
+    } catch (error) {
+        console.error(error);
+        alert("Error deleting Userproxy");
     }
 };
 </script>

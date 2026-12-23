@@ -30,6 +30,7 @@ def insert_user(data):
                                             CreateDt
 
                                         )
+                                        OUTPUT INSERTED.Uid
                                         VALUES
                                         (
                                           ?,?,?,?,?,?,
@@ -64,9 +65,12 @@ def insert_user(data):
 
                        password_hash
                        )
+        # Get newly inserted Uid
+        row = cursor.fetchone()
+        UID= row[0]
         connection.commit()
 
-        return True
+        return UID
 
     finally:
 
@@ -480,12 +484,11 @@ def get_specialty_list():
 
     try:
         cursor.execute("""
-            SELECT  Uid,Fname+','+Lname as Username
-            FROM Umaster
-            WHERE IsActive = 'Y' and Utype!='Provider'
-            ORDER BY Fname
-        """)
-
+                    SELECT  Uid,Fname+','+Lname as Username
+                    FROM Umaster
+                    WHERE IsActive = 'Y' and Utype!='Provider'
+                    ORDER BY Fname
+                """)
         rows = cursor.fetchall()
 
         return [
@@ -499,4 +502,213 @@ def get_specialty_list():
     finally:
         cursor.close()
         conn.close()
+def get_userlist_proxy(user_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        sql = """
+                          SELECT  Uid,Utype,Fname+','+Lname as Username
+                   FROM Umaster
+                   WHERE IsActive = 'Y' and Uid!=?
+                   ORDER BY Fname
+                      """
+        cursor.execute(sql, (user_id,))
+
+        rows = cursor.fetchall()
+
+        return [
+            {
+                "id": row.Uid,
+                "name": row.Username,
+                "Utype": row.Utype
+            }
+            for row in rows
+        ]
+
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def insert_proxyUser(ProxyUsers, UID):
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        # INSERT Address Details
+        if ProxyUsers:
+
+            sql2 = """
+                              INSERT INTO ProxyUsr
+                              (
+                                  Uid,
+                                  PrUid,
+                                  IsActive,
+                                  CreateBy,
+                                  CreateDt
+                              )
+                              VALUES (?, ?, 'Y', 1, GETDATE())
+                          """
+
+            for proy in ProxyUsers:
+                cursor.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM dbo.ProxyUsr WITH (UPDLOCK, HOLDLOCK)
+                    WHERE Uid = ? and PrUid =? and IsActive='Y'
+                    """,
+                    UID,
+                    proy.get("id")
+                )
+
+                if cursor.fetchone()[0] == 0:
+                    cursor.execute(sql2, (
+                        UID,
+                        proy.get("id")
+                    ))
+
+        connection.commit()
+        return True
+
+    except Exception as e:
+
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+def insert_UserProxy(UserProxy, UID):
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        # INSERT Address Details
+        if UserProxy:
+
+            sql2 = """
+                              INSERT INTO ProxyUsr
+                              (
+                                  Uid,
+                                  PrUid,
+                                  IsActive,
+                                  CreateBy,
+                                  CreateDt
+                              )
+                              VALUES (?, ?, 'Y', 1, GETDATE())
+                          """
+
+            for proy in UserProxy:
+                cursor.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM dbo.ProxyUsr WITH (UPDLOCK, HOLDLOCK)
+                    WHERE Uid = ? and PrUid =? and IsActive='Y'
+                    """,
+
+                    proy.get("id"),
+                    UID
+                )
+
+                if cursor.fetchone()[0] == 0:
+                    cursor.execute(sql2, (
+                        proy.get("id"),
+                        UID
+                    ))
+
+        connection.commit()
+        return True
+
+    except Exception as e:
+
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+def get_proxy_userList(user_id):
+    conn = get_connection()
+
+    try:
+        cursor = conn.cursor()
+
+        sql = """
+                    SELECT
+                         PrUid,Utype,Fname+','+Lname as Username
+                    FROM dbo.ProxyUsr left join Umaster on Umaster.Uid=ProxyUsr.PrUid
+                    WHERE ProxyUsr.IsActive='Y' and ProxyUsr.Uid = ?
+                """
+
+        cursor.execute(sql, (user_id,))
+
+        columns = [column[0] for column in cursor.description]
+        return [
+            dict(zip(columns, row))
+            for row in cursor.fetchall()
+        ]
+
+    finally:
+        conn.close()
+def get_user_proxyList(user_id):
+    conn = get_connection()
+
+    try:
+        cursor = conn.cursor()
+
+        sql = """
+                    SELECT
+                         ProxyUsr.Uid,Utype,Fname+','+Lname as Username
+                    FROM dbo.ProxyUsr left join Umaster on Umaster.Uid=ProxyUsr.Uid
+                    WHERE ProxyUsr.IsActive='Y' and ProxyUsr.PrUid = ?
+                """
+
+        cursor.execute(sql, (user_id,))
+
+        columns = [column[0] for column in cursor.description]
+        return [
+            dict(zip(columns, row))
+            for row in cursor.fetchall()
+        ]
+
+    finally:
+        conn.close()
+def Delete_Proxyuser(PrUid,Uid):
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+
+        sql = """
+                UPDATE dbo.ProxyUsr 
+                   SET IsActive='N'
+                   WHERE  PrUid = ? and Uid=?
+            """
+
+        cursor.execute(sql, (PrUid,Uid))
+        connection.commit()
+        return True
+
+
+    finally:
+        connection.close()
+# def Delete_Userproxy(PrUid,Uid):
+#     connection = get_connection()
+#     try:
+#         cursor = connection.cursor()
+#
+#         sql = """
+#                 UPDATE dbo.ProxyUsr
+#                    SET IsActive='N'
+#                    WHERE  PrUid = ? and Uid=?
+#             """
+#
+#         cursor.execute(sql, (Uid,PrUid))
+#         connection.commit()
+#         return True
+#
+#
+#     finally:
+#         connection.close()
+
+
+
+
+
 

@@ -767,7 +767,7 @@
                     </label>
 
                     <span>
-                        -
+                       {{ pv.Guar or '-' }}
                     </span>
 
                 </div>
@@ -780,7 +780,7 @@
                     </label>
 
                     <span>
-                        -
+                        {{ pv.GuarRelation or '-' }}
                     </span>
 
                 </div>
@@ -793,7 +793,7 @@
                     </label>
 
                     <span>
-                        -
+                       {{ pv.GuarHomePh or '-' }}
                     </span>
 
                 </div>
@@ -806,7 +806,7 @@
                     </label>
 
                     <span>
-                        -
+                        {{ pv.GuarAdd or '-' }}
                     </span>
 
                 </div>
@@ -847,7 +847,7 @@
                     </label>
 
                     <span>
-                        {{ pv.PAYOR or '-' }}
+                        {{ pv.primaryIPlan or '-' }}
                     </span>
 
                 </div>
@@ -886,7 +886,7 @@
                     </label>
 
                     <span>
-                        -
+                       {{ pv.Insurance1PolicyID or '-' }}
                     </span>
 
                 </div>
@@ -927,7 +927,7 @@
                     </label>
 
                     <span>
-                        -
+                        {{ pv.secondaryIPlan or '-' }}
                     </span>
 
                 </div>
@@ -977,8 +977,8 @@
                     </label>
 
                     <span>
-                        {{ pv.AttendingPhysicianLastName or '' }},
-                        {{ pv.AttendingPhysicianFirstName or '' }}
+                        {{ pv.PhysAttending or '' }},
+
                     </span>
 
                 </div>
@@ -1019,7 +1019,7 @@
                     </label>
 
                     <span>
-                        {{ pv.PCP or '-' }}
+                        {{ pv.PCPName or '-' }}
                     </span>
 
                 </div>

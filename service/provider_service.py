@@ -1,15 +1,21 @@
 from repository.provider_repository import (insert_user,update_user,update_provider_new,
-        get_Providerdetails,get_provider_by_id,update_provider,get_provider_AddList_id,Delete_PrAdd)
+        get_Providerdetails,get_provider_by_id,update_provider,get_provider_AddList_id
+,Delete_PrAdd,get_userlist_proxy,insert_proxyUser,insert_UserProxy
+,get_proxy_userList,get_user_proxyList,Delete_Proxyuser)
 
 
-def register_user(data):
+def register_user(data,ProxyUsers,UserProxy):
     Usr_id = int(data.get("usrid")or 0)
     if Usr_id ==0:
         print(Usr_id)
-        insert_user(data)
+        UID=insert_user(data)
+        insert_proxyUser(ProxyUsers,UID)
+        insert_UserProxy(UserProxy,UID)
     else:
         print(Usr_id)
         update_user(data)
+        insert_proxyUser(ProxyUsers, Usr_id)
+        insert_UserProxy(UserProxy, Usr_id)
 
 
     return ''
@@ -70,3 +76,11 @@ def delete_providerAddress(address_id):
     Delete_PrAdd(address_id)
 
     return True
+def get_usrlist_proxy(user_id):
+   return get_userlist_proxy(user_id)
+def get_proxyusrlist(user_id):
+    return get_proxy_userList(user_id)
+def get_usrproxylist(user_id):
+    return get_user_proxyList(user_id)
+def delete_proxyuser(PrUid,Uid):
+    Delete_Proxyuser(PrUid,Uid)
