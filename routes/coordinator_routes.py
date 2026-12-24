@@ -19,28 +19,28 @@ coodinator_routes = Blueprint(
 
 @coodinator_routes.route("/")
 def patients():
-    # search = request.args.get(
-    #     "search",
-    #     default="",
-    #     type=str
-    # )
+    search = request.args.get(
+        "search",
+        default="",
+        type=str
+    )
     #
-    # data = get_provider_list(
-    #     search=search
-    # )
+    data = get_provider_list(
+        search=search
+    )
 
 
     #patients = get_patCordinat_list()
     # for x in data:
     #  print(x)
-    # return render_template(
-    #     "provider.html",
-    #     details=data["details"],
-    #     search=search
-    # )
     return render_template(
-        "login.html"
+        "provider.html",
+        details=data["details"],
+        search=search
     )
+    # return render_template(
+    #     "login.html"
+    # )
     # return render_template(
     #     "coordin_home.html",
     #     patts=patients
