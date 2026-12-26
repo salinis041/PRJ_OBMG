@@ -1,11 +1,12 @@
 from flask import (
     Blueprint,
-    render_template, request
+    render_template, request,jsonify
 )
 
 from service.added_details_service import (
     get_added_Visit_list
 )
+from service.task_service import get_ENTask_visit
 
 
 added_details_routes = Blueprint(
@@ -34,11 +35,16 @@ def added_details():
         default="",
         type=str
     ).strip()
-
+    from_date = request.args.get('from_date', '')
+    to_date = request.args.get('to_date', '')
+    facility = request.args.getlist('facility')
     data = get_added_Visit_list(
         page=page,
         search=search,
-        search2=search2
+        search2=search2,
+        from_date=from_date,
+        to_date=to_date,
+        facility=facility
     )
 
 
@@ -58,3 +64,12 @@ def added_details():
         search=search,
         search2=search2
     )
+@added_details_routes.route('/get_task_list/<int:acct>')
+def get_task_list(acct):
+
+    details = get_ENTask_visit(acct)
+
+    if not details:
+        return jsonify({}), 404
+
+    return jsonify(details)
