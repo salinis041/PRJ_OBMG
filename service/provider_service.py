@@ -160,6 +160,18 @@ def delete_proxyuser(PrUid, Uid):
     )
 
     return result.get("success", False)
+# ---------------------------------------
+# GET USER LIST FOR PROXY
+# ---------------------------------------
+def get_usrlist():
+
+    result = data_proxy_client.request(
+        "GET",
+        f"/internal/v1/providers/userlist",
+        scope="dp.provider.read"
+    )
+
+    return result.get("details", [])
 
 
 

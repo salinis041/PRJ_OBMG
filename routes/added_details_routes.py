@@ -35,11 +35,16 @@ def added_details():
         default="",
         type=str
     ).strip()
-
+    from_date = request.args.get('from_date', '')
+    to_date = request.args.get('to_date', '')
+    facility = request.args.getlist('facility')
     data = get_added_Visit_list(
         page=page,
         search=search,
-        search2=search2
+        search2=search2,
+        from_date=from_date,
+        to_date=to_date,
+        facility=facility
     )
 
 

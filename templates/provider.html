@@ -775,9 +775,13 @@ addressDiv.append(header, addressLine1, addressLine2,addressLine3);
         alert(error.message);
     }
 }
- function showUser() {
 
- document.getElementById('usrid').value = 0;
+ window.showUser = async function() {
+    try {
+  const response = await fetch(`/AllUser`);
+  const provider = await response.json();
+        console.log("Provider:", provider);
+  document.getElementById('usrid').value = 0;
        document.getElementById('first_name').value =  '';
        document.getElementById('last_name').value =  '';
        document.getElementById('phome').value = '';
@@ -787,13 +791,44 @@ addressDiv.append(header, addressLine1, addressLine2,addressLine3);
         document.getElementById('email').value = '';
         document.getElementById('direct_email').value = '';
         document.getElementById('user_name').value = '';
+        const data = provider.userlist;
+       console.log(data);
+    const dropdown = document.getElementById("proxy_uid1");
+
+    dropdown.innerHTML = '<option value="">-- Select User --</option>';
+
+    data.forEach(item => {
+        dropdown.innerHTML += `
+            <option value="${item.id}">
+               ${item.name} - ${item.Utype}
+            </option>
+        `;
+    });
+    const dropdown2 = document.getElementById("proxy_uid2");
+
+    dropdown2.innerHTML = '<option value="">-- Select User --</option>';
+
+    data.forEach(item => {
+        dropdown2.innerHTML += `
+            <option value="${item.id}">
+               ${item.name} - ${item.Utype}
+            </option>
+        `;
+    });
+        const container = document.getElementById("selectedProxy2");
+        container.innerHTML = "";
+        const container2 = document.getElementById("selectedProxy1");
+        container2.innerHTML = "";
 
  const modal = new bootstrap.Modal(
             document.getElementById('providerModal')
         );
 
         modal.show();
-     }
+        } catch (error) {
+        alert(error.message);
+    }
+}
 </script>
 <script>
     function toggleAddress() {

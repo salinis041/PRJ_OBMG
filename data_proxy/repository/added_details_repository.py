@@ -213,80 +213,150 @@ def insert_added_detail(visit_id):
 
 
 PAGE_SIZE = 50
+def build_added_conditions(
+    search=None,
+    search2=None,
+    from_date=None,
+    to_date=None,
+    facility=None
+):
+    conditions = []
+    parameters = []
+
+    search = (search or "").strip()
+    search2 = (search2 or "").strip()
+    facility = facility or []
+
+    # Date filter
+    if from_date and to_date:
+        from_date = datetime.strptime(
+            from_date, "%Y-%m-%d"
+        ).date()
+
+        to_date = datetime.strptime(
+            to_date, "%Y-%m-%d"
+        ).date()
+
+        conditions.append("""
+            TRY_CONVERT(DATE, AdmitDateTime, 110) >= ?
+            AND TRY_CONVERT(DATE, AdmitDateTime, 110) <= ?
+        """)
+
+        parameters.extend([from_date, to_date])
+
+    # AccountNumber search (search2)
+    if search2:
+        conditions.append("""
+            CAST(AccountNumber AS VARCHAR(50)) LIKE ?
+        """)
+
+        parameters.append("%" + search2 + "%")
+
+    # Facility filter
+    if facility:
+        placeholders = ",".join("?" for _ in facility)
+
+        conditions.append(
+            f"Facility IN ({placeholders})"
+        )
+
+        parameters.extend(facility)
+
+    where_clause = ""
+
+    if conditions:
+        where_clause = " WHERE " + " AND ".join(conditions)
+
+    return where_clause, parameters
 
 
-def get_added_Visitdetails(page=1, search=None,
-                           search2=None):
+
+def get_added_Visitdetails( page=1,
+    search=None,
+    search2=None,
+    from_date=None,
+    to_date=None,
+    facility=None):
+    if page < 1:
+        page = 1
     offset = (page - 1) * PAGE_SIZE
+
+    search_condition, parameters = build_added_conditions(
+        search=search,
+        search2=search2,
+        from_date=from_date,
+        to_date=to_date,
+        facility=facility
+    )
     connection = get_connection()
 
     try:
 
         cursor = connection.cursor()
-        search_condition = ""
-        parameters = []
-        conditions = []
-        from_date = request.args.get('from_date', '')
-        to_date = request.args.get('to_date', '')
-        facility = request.args.getlist('facility')
-
-        if search2:
-            search_condition = """
-                                 WHERE  CAST(AccountNumber AS VARCHAR(50)) = ?
-                               """
-
-            parameters.append(
-                search2.strip()
-            )
-            # search_condition = """
-            #             WHERE (
-            #                 AccountNumber LIKE ?
-            #                 OR MedicalRecordNumber LIKE ?
-            #                 OR FirstName LIKE ?
-            #                 OR LastName LIKE ?
-            #             )
-            #         """
-            #
-            # search_value = f"%{search}%"
-            #
-            # parameters.extend([
-            #     search_value,
-            #     search_value,
-            #     search_value,
-            #     search_value
-            # ])
-            # ---------------------------------------
-            # SECOND SEARCH
-            # Account Number only
-            # ---------------------------------------
-
-        else:
-
-            # Date filter
-            if from_date and to_date:
-                from_date = datetime.strptime(
-                    from_date, '%Y-%m-%d'
-                ).date()
-
-                to_date = datetime.strptime(
-                    to_date, '%Y-%m-%d'
-                ).date()
-
-                conditions.append("""
-                                  TRY_CONVERT(DATE, AdmitDateTime, 110) >= ?
-                                  AND TRY_CONVERT(DATE, AdmitDateTime, 110) <= ?
-                              """)
-                parameters.extend([from_date, to_date])
-            if facility:
-                placeholders = ','.join('?' for _ in facility)
-                conditions.append(
-                    f"Facility IN ({placeholders})"
-                )
-                parameters.extend(facility)
-            search_condition = ""
-
-            if conditions:
-                search_condition = " WHERE " + " AND ".join(conditions)
+        # search_condition = ""
+        # parameters = []
+        # conditions = []
+        # from_date = request.args.get('from_date', '')
+        # to_date = request.args.get('to_date', '')
+        # facility = request.args.getlist('facility')
+        #
+        # if search2:
+        #     search_condition = """
+        #                          WHERE  CAST(AccountNumber AS VARCHAR(50)) = ?
+        #                        """
+        #
+        #     parameters.append(
+        #         search2.strip()
+        #     )
+        #     # search_condition = """
+        #     #             WHERE (
+        #     #                 AccountNumber LIKE ?
+        #     #                 OR MedicalRecordNumber LIKE ?
+        #     #                 OR FirstName LIKE ?
+        #     #                 OR LastName LIKE ?
+        #     #             )
+        #     #         """
+        #     #
+        #     # search_value = f"%{search}%"
+        #     #
+        #     # parameters.extend([
+        #     #     search_value,
+        #     #     search_value,
+        #     #     search_value,
+        #     #     search_value
+        #     # ])
+        #     # ---------------------------------------
+        #     # SECOND SEARCH
+        #     # Account Number only
+        #     # ---------------------------------------
+        #
+        # else:
+        #
+        #     # Date filter
+        #     if from_date and to_date:
+        #         from_date = datetime.strptime(
+        #             from_date, '%Y-%m-%d'
+        #         ).date()
+        #
+        #         to_date = datetime.strptime(
+        #             to_date, '%Y-%m-%d'
+        #         ).date()
+        #
+        #         conditions.append("""
+        #                           TRY_CONVERT(DATE, AdmitDateTime, 110) >= ?
+        #                           AND TRY_CONVERT(DATE, AdmitDateTime, 110) <= ?
+        #                       """)
+        #         parameters.extend([from_date, to_date])
+        #     if facility:
+        #         placeholders = ','.join('?' for _ in facility)
+        #         conditions.append(
+        #             f"Facility IN ({placeholders})"
+        #         )
+        #         parameters.extend(facility)
+        #     search_condition = ""
+        #
+        #     if conditions:
+        #         search_condition = " WHERE " + " AND ".join(conditions)
 
         query = f"""
             SELECT
@@ -366,72 +436,82 @@ def get_added_Visitdetails(page=1, search=None,
 
 
 def get_available_details_count(search=None,
-                                search2=None):
+    search2=None,
+    from_date=None,
+    to_date=None,
+    facility=None):
+    search_condition, parameters = build_added_conditions(
+        search=search,
+        search2=search2,
+        from_date=from_date,
+        to_date=to_date,
+        facility=facility
+    )
     connection = get_connection()
 
     try:
 
         cursor = connection.cursor()
 
-        search_condition = ""
-        parameters = []
-        conditions = []
-        from_date = request.args.get('from_date', '')
-        to_date = request.args.get('to_date', '')
-        facility = request.args.getlist('facility')
-        if search2:
-            search_condition = """
-                                            WHERE  CAST(AccountNumber AS VARCHAR(50)) = ?
-                                          """
-
-            parameters.append(
-                search2.strip()
-            )
-
-            # search_condition = """
-            #     WHERE (
-            #         AccountNumber LIKE ?
-            #         OR MedicalRecordNumber LIKE ?
-            #         OR FirstName LIKE ?
-            #         OR LastName LIKE ?
-            #     )
-            # """
-            #
-            # search_value = f"%{search}%"
-            #
-            # parameters.extend([
-            #     search_value,
-            #     search_value,
-            #     search_value,
-            #     search_value
-            # ])
-        else:
-
-            # Date filter
-            if from_date and to_date:
-                from_date = datetime.strptime(
-                    from_date, '%Y-%m-%d'
-                ).date()
-
-                to_date = datetime.strptime(
-                    to_date, '%Y-%m-%d'
-                ).date()
-
-                conditions.append("""
-                                             TRY_CONVERT(DATE, AdmitDateTime, 110) >= ?
-                                             AND TRY_CONVERT(DATE, AdmitDateTime, 110) <= ?
-                                         """)
-                parameters.extend([from_date, to_date])
-            if facility:
-                placeholders = ','.join('?' for _ in facility)
-                conditions.append(
-                    f"Facility IN ({placeholders})"
-                )
-                parameters.extend(facility)
-            search_condition = ""
-
-            if conditions:
-                search_condition = " WHERE " + " AND ".join(conditions)
+        # search_condition = ""
+        # parameters = []
+        # conditions = []
+        # from_date = request.args.get('from_date', '')
+        # to_date = request.args.get('to_date', '')
+        # facility = request.args.getlist('facility')
+        # if search2:
+        #     search_condition = """
+        #                                     WHERE  CAST(AccountNumber AS VARCHAR(50)) = ?
+        #                                   """
+        #
+        #     parameters.append(
+        #         search2.strip()
+        #     )
+        #
+        #     # search_condition = """
+        #     #     WHERE (
+        #     #         AccountNumber LIKE ?
+        #     #         OR MedicalRecordNumber LIKE ?
+        #     #         OR FirstName LIKE ?
+        #     #         OR LastName LIKE ?
+        #     #     )
+        #     # """
+        #     #
+        #     # search_value = f"%{search}%"
+        #     #
+        #     # parameters.extend([
+        #     #     search_value,
+        #     #     search_value,
+        #     #     search_value,
+        #     #     search_value
+        #     # ])
+        # else:
+        #
+        #     # Date filter
+        #     if from_date and to_date:
+        #         from_date = datetime.strptime(
+        #             from_date, '%Y-%m-%d'
+        #         ).date()
+        #
+        #         to_date = datetime.strptime(
+        #             to_date, '%Y-%m-%d'
+        #         ).date()
+        #
+        #         conditions.append("""
+        #                                      TRY_CONVERT(DATE, AdmitDateTime, 110) >= ?
+        #                                      AND TRY_CONVERT(DATE, AdmitDateTime, 110) <= ?
+        #                                  """)
+        #         parameters.extend([from_date, to_date])
+        #     if facility:
+        #         placeholders = ','.join('?' for _ in facility)
+        #         conditions.append(
+        #             f"Facility IN ({placeholders})"
+        #         )
+        #         parameters.extend(facility)
+        #     search_condition = ""
+        #
+        #     if conditions:
+        #         search_condition = " WHERE " + " AND ".join(conditions)
 
         query = f"""
             SELECT COUNT(*)

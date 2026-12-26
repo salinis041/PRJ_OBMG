@@ -688,6 +688,36 @@ def Delete_Proxyuser(PrUid,Uid):
 
     finally:
         connection.close()
+def get_all_userList():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        sql = """
+                          SELECT  Uid,Utype,Fname+','+Lname as Username
+                   FROM Umaster
+                   WHERE IsActive = 'Y' 
+                   ORDER BY Fname
+                      """
+        cursor.execute(sql)
+
+        rows = cursor.fetchall()
+
+        return [
+            {
+                "id": row.Uid,
+                "name": row.Username,
+                "Utype": row.Utype
+            }
+            for row in rows
+        ]
+
+    finally:
+        cursor.close()
+        conn.close()
+
+
+
 # def Delete_Userproxy(PrUid,Uid):
 #     connection = get_connection()
 #     try:

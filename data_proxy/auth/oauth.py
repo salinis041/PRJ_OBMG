@@ -16,10 +16,16 @@ oauth_api = Blueprint("oauth_api", __name__)
 ALLOWED_SCOPES = {
     "dp.provider.read",
     "dp.provider.write",
+    "dp.added_details.read",
+    "dp.added_details.write",
     "dp.patient.read",
     "dp.patient.write",
     "dp.task.read",
-    "dp.task.write"
+    "dp.task.write",
+    "dp.care_team.read",
+    "dp.care_team.write",
+    "dp.overviewservice.write",
+    "dp.overviewservice.read"
 }
 
 

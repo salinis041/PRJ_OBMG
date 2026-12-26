@@ -706,9 +706,3 @@ def Delete_Proxyuser(PrUid,Uid):
 #
 #     finally:
 #         connection.close()
-
-
-
-
-
-

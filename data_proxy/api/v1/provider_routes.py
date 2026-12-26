@@ -1,6 +1,7 @@
+import traceback
 from flask import Blueprint, request, jsonify
 
-from repository.provider_repository import (
+from data_proxy.repository.provider_repository import (
     insert_user,
     update_user,
     get_Providerdetails,
@@ -14,7 +15,8 @@ from repository.provider_repository import (
     insert_UserProxy,
     get_proxy_userList,
     get_user_proxyList,
-    Delete_Proxyuser
+    Delete_Proxyuser,
+    get_all_userList
 )
 
 from data_proxy.auth.jwt_auth import require_scope
@@ -35,7 +37,6 @@ def provider_list():
     search = request.args.get("search")
 
     details = get_Providerdetails(search=search)
-
     return jsonify({
         "success": True,
         "details": details
@@ -66,7 +67,59 @@ def provider_addresses(user_id):
         "success": True,
         "AddList": addresses
     })
+# SAVE PROVIDER
+@provider_api.route("/register-user", methods=["POST"])
+@require_scope("dp.provider.write")
+def register_user():
 
+    try:
+        body = request.get_json(silent=True) or {}
+
+        data = body.get("data") or {}
+        ProxyUsers = body.get("ProxyUsers") or []
+        UserProxy = body.get("UserProxy") or []
+
+        if not isinstance(data, dict):
+            return jsonify({
+                "success": False,
+                "message": "Invalid user data"
+            }), 400
+
+        Usr_id = int(data.get("usrid") or 0)
+
+        if Usr_id == 0:
+
+            UID = insert_user(data)
+
+            if not UID:
+                raise Exception("User insertion failed")
+
+            insert_proxyUser(ProxyUsers, UID)
+            insert_UserProxy(UserProxy, UID)
+
+        else:
+
+            update_user(data)
+            UID = Usr_id
+
+            insert_proxyUser(ProxyUsers, UID)
+            insert_UserProxy(UserProxy, UID)
+
+        return jsonify({
+            "success": True,
+            "message": "Provider saved successfully",
+            "provider_id": UID
+        }), 200
+
+    except Exception as e:
+
+        print("REGISTER USER ERROR:", repr(e))
+        traceback.print_exc()
+
+        return jsonify({
+            "success": False,
+            "message": "Unable to save provider"
+        }), 500
 
 # SAVE PROVIDER
 @provider_api.route("/save", methods=["POST"])
@@ -169,4 +222,18 @@ def delete_proxy_user():
 
     return jsonify({
         "success": True
+    })
+# GET ALL USER LIST
+@provider_api.route(
+    "/userlist",
+    methods=["GET"]
+)
+@require_scope("dp.provider.read")
+def user_list():
+
+    details = get_all_userList()
+
+    return jsonify({
+        "success": True,
+        "details": details
     })

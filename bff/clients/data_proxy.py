@@ -8,7 +8,7 @@ class DataProxyClient:
     def __init__(self):
 
         self.base_url = os.getenv(
-            "DATA_PROXY_BASE_URL",
+            "DP_BASE_URL",
             "http://127.0.0.1:5001"
         )
 
@@ -74,51 +74,94 @@ class DataProxyClient:
     # ---------------------------------------
     # COMMON HTTP REQUEST
     # ---------------------------------------
-    def request(
-            self,
-            method,
-            endpoint,
-            scope,
-            **kwargs
-    ):
+    def request(self, method, endpoint, scope, **kwargs):
 
-        token = self.get_access_token(scope)
+        print("DATA PROXY REQUEST STARTED")
+        print("URL:", self.base_url + endpoint)
 
-        headers = dict(kwargs.pop("headers", {}) or {})
-        headers["Authorization"] = f"Bearer {token}"
-
-        # Build complete Data Proxy URL
-        url = f"{self.base_url.rstrip('/')}/{endpoint.lstrip('/')}"
-
-        response = self.http.request(
-            method,
-            url,
-            headers=headers,
-            **kwargs
-        )
-
-        # Refresh token and retry once on 401
-        if response.status_code == 401:
-            self.access_token = None
-            self.token_expiry = 0
-            self.token_scope = set()
-
+        try:
+            print("Getting OAuth token...")
             token = self.get_access_token(scope)
+            print("OAuth token received successfully")
+
+            headers = dict(kwargs.pop("headers", {}) or {})
             headers["Authorization"] = f"Bearer {token}"
+
+            print("Calling Data Proxy API...")
 
             response = self.http.request(
                 method,
-                url,
+                endpoint,
                 headers=headers,
+                timeout=httpx.Timeout(30.0, connect=5.0),
                 **kwargs
             )
 
-        response.raise_for_status()
+            print("API STATUS:", response.status_code)
 
-        if response.status_code == 204 or not response.content:
-            return {}
+            response.raise_for_status()
 
-        return response.json()
+            if response.status_code == 204 or not response.content:
+                return {}
+
+            return response.json()
+
+        except httpx.ReadTimeout:
+            print("ERROR: Data Proxy response timed out")
+            raise
+
+        except httpx.ConnectError:
+            print("ERROR: Cannot connect to Data Proxy")
+            raise
+
+        except Exception as e:
+            print("DATA PROXY ERROR:", repr(e))
+            raise
+    # def request(
+    #         self,
+    #         method,
+    #         endpoint,
+    #         scope,
+    #         **kwargs
+    # ):
+    #
+    #     token = self.get_access_token(scope)
+    #
+    #     headers = dict(kwargs.pop("headers", {}) or {})
+    #     headers["Authorization"] = f"Bearer {token}"
+    #
+    #     # Build complete Data Proxy URL
+    #     url = f"{self.base_url.rstrip('/')}/{endpoint.lstrip('/')}"
+    #
+    #     response = self.http.request(
+    #         method,
+    #         url,
+    #         headers=headers,
+    #         **kwargs
+    #     )
+    #
+    #     # Refresh token and retry once on 401
+    #     if response.status_code == 401:
+    #         self.access_token = None
+    #         self.token_expiry = 0
+    #         self.token_scope = set()
+    #
+    #         token = self.get_access_token(scope)
+    #         headers["Authorization"] = f"Bearer {token}"
+    #
+    #         response = self.http.request(
+    #             method,
+    #             url,
+    #             headers=headers,
+    #             **kwargs
+    #         )
+    #
+    #     response.raise_for_status()
+    #
+    #     if response.status_code == 204 or not response.content:
+    #         return {}
+    #
+    #     return response.json()
     # ---------------------------------------
     # CLOSE HTTP CONNECTION
     # ---------------------------------------

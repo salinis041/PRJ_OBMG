@@ -9,29 +9,41 @@ task_routes = Blueprint(
 )
 @task_routes.route("/tasks_home")
 def tasks_home():
+
     usrlist = get_user_list()
+
     page = request.args.get(
-        "page",
-        default=1,
-        type=int
+        "page", default=1, type=int
     )
 
     search = request.args.get(
-        "search",
-        default="",
-        type=str
-    )
-    search2 = request.args.get(
-        "search2",
-        default="",
-        type=str
+        "search", default="", type=str
     ).strip()
+
+    search2 = request.args.get(
+        "search2", default="", type=str
+    ).strip()
+
+    from_date = request.args.get("from_date", "")
+    to_date = request.args.get("to_date", "")
+
+    facility = request.args.getlist("facility")
+    status = request.args.getlist("TKstatus")
+    assign = request.args.get("assign", "")
 
     data = get_EnTask_list(
         page=page,
         search=search,
-        search2=search2)
-    return render_template("Tasks.html",
+        search2=search2,
+        from_date=from_date,
+        to_date=to_date,
+        facility=facility,
+        status=status,
+        assign=assign
+    )
+
+    return render_template(
+        "Tasks.html",
         tasklist=data["details"],
         usrlist=usrlist,
         total_records=data["total_records"],
@@ -39,6 +51,7 @@ def tasks_home():
         start_record=data["start_record"],
         end_record=data["end_record"],
         page_numbers=data["page_numbers"],
-        page=page,
+        page=data["page"],
         search=search,
-        search2=search2)
+        search2=search2
+    )

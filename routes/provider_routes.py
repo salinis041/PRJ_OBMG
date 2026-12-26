@@ -8,7 +8,7 @@ import traceback
 import json
 from service.provider_service import (register_user,get_provider_list,get_provider_list_UId
 ,addedit_provider,get_provider_Addlist_UId,delete_providerAddress,get_usrlist_proxy
-,get_proxyusrlist,get_usrproxylist,delete_proxyuser)
+,get_proxyusrlist,get_usrproxylist,delete_proxyuser,get_usrlist)
 provider_routes = Blueprint(
     "provider_routes",
     __name__
@@ -221,3 +221,20 @@ def deleteProxyuser(PrUid,Uid):
             "success": False,
             "message": "Unable to delete address"
         }), 500
+@provider_routes.route('/AllUser', methods=['GET'])
+def get_AllUser():
+    userlist = get_usrlist()
+
+    # print(Proxyuserlist)
+    # for x in provaddlist:
+    #  print(x)
+    # if not AddList:
+    #     return jsonify({"error": "Provider address not found"}), 404
+    # return jsonify({
+    #     "success": True,
+    #     "provider": provider,
+    #     "AddList": AddList
+    # })
+
+    return jsonify({
+         "userlist": userlist})
